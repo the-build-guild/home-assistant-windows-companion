@@ -12,17 +12,22 @@ public sealed class SensorProbeClient(string executable, TimeSpan? timeout = nul
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         if (arguments is not null) foreach (var argument in arguments) start.ArgumentList.Add(argument);
         if (advanced) start.ArgumentList.Add("--advanced");
+        using var containment = new KillOnCloseJob();
         using var process = Process.Start(start) ?? throw new IOException("Sensor probe could not start.");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(timeout ?? TimeSpan.FromSeconds(10));
         SensorProbeResult? latest = null;
         var read = ReadFramesAsync(process.StandardOutput, value => latest = value, deadline.Token);
         var errors = DrainAsync(process.StandardError, deadline.Token);
-        try { await Task.WhenAll(process.WaitForExitAsync(deadline.Token), read, errors); }
+        try { containment.Assign(process); await Task.WhenAll(process.WaitForExitAsync(deadline.Token), read, errors); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
         finally
         {
-            if (!process.HasExited) { try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } }
+            if (!process.HasExited)
+            {
+                try { process.Kill(entireProcessTree: true); await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(2)); }
+                catch (Exception ex) when (ex is InvalidOperationException or TimeoutException) { }
+            }
         }
         ct.ThrowIfCancellationRequested();
         if (latest is null) return Missing("probe_failed");

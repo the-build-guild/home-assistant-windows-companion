@@ -1,0 +1,7 @@
+Home Assistant Windows Companion - independent community preview
+
+Setup installs a Windows service that starts at boot and a native desktop companion that starts when the intended Windows account signs in. Windows requests administrator permission for installation. Desktop controls run as the signed-in user and remain opt-in.
+
+Credentials and registration secrets are encrypted locally. Upgrades and normal uninstall preserve encrypted settings. The installer does not download application components, install a hardware driver, record the microphone or switch a charger.
+
+Exit Windows Companion before upgrading or uninstalling. No other applications are closed automatically. This preview is unsigned; Microsoft Store publication requires a separate signing and certification process.

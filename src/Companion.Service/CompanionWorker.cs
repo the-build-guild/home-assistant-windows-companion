@@ -45,10 +45,19 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
         _gate = new(restored: journal.Restored, persist: journal.Persist);
         log.Write("service", "started");
         var workers = new[] { SensorLoopAsync(stoppingToken), ProbeLoopAsync(stoppingToken), TransportSupervisorAsync(stoppingToken), PipeLoopAsync(stoppingToken) };
-        var finished = await Task.WhenAny(workers);
-        await finished;
-        if (!stoppingToken.IsCancellationRequested) throw new IOException("Background worker stopped unexpectedly.");
-        await Task.WhenAll(workers);
+        try
+        {
+            var finished = await Task.WhenAny(workers);
+            await finished;
+            if (!stoppingToken.IsCancellationRequested) throw new IOException("Background worker stopped unexpectedly.");
+        }
+        finally
+        {
+            if (stoppingToken.IsCancellationRequested)
+                try { await Task.WhenAll(workers).WaitAsync(TimeSpan.FromSeconds(8)); }
+                catch (OperationCanceledException) { }
+                catch (Exception) { log.Write("service", "worker_stop_incomplete"); }
+        }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
         catch (Exception)

@@ -1,7 +1,8 @@
-param([switch]$RemoveSettings)
+param([switch]$RemoveSettings, [switch]$KeepApplicationFiles)
 $ErrorActionPreference = 'Stop'
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run the uninstaller as administrator.' }
+if (-not $KeepApplicationFiles -and (Test-Path -LiteralPath 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\HAWindowsCompanion_is1')) { throw 'This app is managed by the native installer. Uninstall through Windows Installed apps.' }
 $installDirectory = [IO.Path]::GetFullPath((Join-Path $env:ProgramFiles 'HAWindowsCompanion'))
 $dataDirectory = [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'HAWindowsCompanion'))
 # Refuse recursive operations outside the two explicitly named product directories.
@@ -26,6 +27,6 @@ if ($service) {
 $shortcutDirectory = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Home Assistant Windows Companion'
 if ((Split-Path -Leaf $shortcutDirectory) -eq 'Home Assistant Windows Companion' -and (Test-Path -LiteralPath $shortcutDirectory)) { Remove-Item -LiteralPath $shortcutDirectory -Recurse -Force }
 Remove-Item -LiteralPath 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\HAWindowsCompanion' -Force -ErrorAction SilentlyContinue
-if (Test-Path -LiteralPath $installDirectory) { Remove-Item -LiteralPath $installDirectory -Recurse -Force }
+if (-not $KeepApplicationFiles -and (Test-Path -LiteralPath $installDirectory)) { Remove-Item -LiteralPath $installDirectory -Recurse -Force }
 if ($RemoveSettings -and (Test-Path -LiteralPath $dataDirectory)) { Remove-Item -LiteralPath $dataDirectory -Recurse -Force }
 Write-Output 'Uninstalled. Encrypted settings are retained unless -RemoveSettings was specified. Remove the companion device from Home Assistant separately if no longer needed.'

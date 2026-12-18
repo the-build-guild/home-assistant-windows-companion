@@ -159,5 +159,14 @@ public sealed class WindowsTests : IDisposable
         var gate = new CommandGate(persist: _ => throw new IOException("Simulated full disk"));
         Assert.False(gate.Evaluate(new() { Id = "test", Action = "notify", IssuedAt = DateTimeOffset.UtcNow }, new()).Accepted);
     }
+    [Fact] public async Task ClosingSensorJobTerminatesAnInFlightHelper()
+    {
+        var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe")) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var argument in new[] { "-NoProfile", "-Command", "Start-Sleep -Seconds 30" }) start.ArgumentList.Add(argument);
+        using var child = System.Diagnostics.Process.Start(start)!;
+        using (var job = new KillOnCloseJob()) job.Assign(child);
+        await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(child.HasExited);
+    }
     public void Dispose() { if (Directory.Exists(_directory)) Directory.Delete(_directory, true); }
 }

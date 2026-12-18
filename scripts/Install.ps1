@@ -1,7 +1,8 @@
 param(
     [string]$PackageRoot = $PSScriptRoot,
     [string]$OwnerSid,
-    [string]$ImportSettings
+    [string]$ImportSettings,
+    [switch]$ManagedByInstaller
 )
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -117,12 +118,16 @@ foreach ($blueprint in @('laptop_charging.yaml','direct_pc_command.yaml')) {
     if (Test-Path -LiteralPath (Join-Path $package $blueprint)) { Copy-Item -LiteralPath (Join-Path $package $blueprint) -Destination (Join-Path $installDirectory 'blueprints') -Force }
 }
 $registryPath = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\HAWindowsCompanion'
+$nativeRegistryPath = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\HAWindowsCompanion_is1'
+if (Test-Path -LiteralPath $nativeRegistryPath) { $ManagedByInstaller = $true }
+if (-not $ManagedByInstaller) {
 New-Item -Path $registryPath -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name DisplayName -Value 'Home Assistant Windows Companion' -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name DisplayVersion -Value ((Get-Item -LiteralPath $serviceExe).VersionInfo.ProductVersion.Split('+')[0]) -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name Publisher -Value 'Independent community project' -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name UninstallString -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $uninstallDirectory 'Uninstall.ps1')+'"') -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null
+}
 Start-Service -Name HAWindowsCompanion
 (Get-Service -Name HAWindowsCompanion).WaitForStatus('Running',[TimeSpan]::FromSeconds(30))
 foreach ($checkedPath in @($stageDirectory,$backupDirectory)) {

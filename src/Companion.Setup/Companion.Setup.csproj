@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>HomeAssistantWindowsCompanion.Setup</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Companion.Core/Companion.Core.csproj" /></ItemGroup>
+  <ItemGroup Condition="Exists('$(InnerInstaller)')">
+    <EmbeddedResource Include="$(InnerInstaller)" LogicalName="Companion.InnerSetup.exe" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>InnerInstallerSha256</_Parameter1><_Parameter2>$(InnerInstallerSha256)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

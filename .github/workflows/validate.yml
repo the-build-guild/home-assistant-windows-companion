@@ -19,9 +19,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r scripts/requirements-dev.txt
-      - run: dotnet build Companion.sln -c Release --nologo
-      - run: dotnet test Companion.sln -c Release --no-build --nologo --logger trx --results-directory artifacts/TestResults
-      - run: python scripts/test_blueprint.py
+      - run: ./scripts/Build.ps1 -Publish
+      - run: ./scripts/Install-InnoSetup.ps1
+      - run: ./scripts/Build-Installer.ps1 -SkipPublish
       - uses: actions/upload-artifact@v4
         if: always()
         with:

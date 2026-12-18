@@ -27,6 +27,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Companion.DesktopHost", "sr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Companion.SensorHost", "src\Companion.SensorHost\Companion.SensorHost.csproj", "{FDA8A8B6-C46F-45D7-A9E0-702D8A5D4017}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Companion.Setup", "src\Companion.Setup\Companion.Setup.csproj", "{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -145,6 +147,18 @@ Global
 		{FDA8A8B6-C46F-45D7-A9E0-702D8A5D4017}.Release|x64.Build.0 = Release|Any CPU
 		{FDA8A8B6-C46F-45D7-A9E0-702D8A5D4017}.Release|x86.ActiveCfg = Release|Any CPU
 		{FDA8A8B6-C46F-45D7-A9E0-702D8A5D4017}.Release|x86.Build.0 = Release|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Debug|x64.Build.0 = Debug|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Debug|x86.Build.0 = Debug|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Release|Any CPU.Build.0 = Release|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Release|x64.ActiveCfg = Release|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Release|x64.Build.0 = Release|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Release|x86.ActiveCfg = Release|Any CPU
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -159,5 +173,6 @@ Global
 		{E5834BF5-DDB1-40AB-AA1E-4ADC29ABB61C} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{572ED417-7309-4598-928D-6F02513B6D2A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{FDA8A8B6-C46F-45D7-A9E0-702D8A5D4017} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{63D5E206-8A9B-41A2-9A9D-B58B6E97B788} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal
