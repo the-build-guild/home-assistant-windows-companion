@@ -75,7 +75,7 @@
       <TabItem Header="Diagnostics"><StackPanel Margin="16,24,16,0">
         <TextBlock Text="Diagnostics and recovery" Style="{StaticResource SectionTitle}"/>
         <TextBlock Text="The report below excludes tokens, webhook IDs, private addresses, broker usernames and device names. Log files contain fixed event codes, not message contents." Style="{StaticResource Help}"/>
-        <StackPanel Orientation="Horizontal"><Button Content="Refresh diagnostics" Click="DiagnosticsClick"/><Button Content="Export report…" Click="ExportClick"/></StackPanel>
+        <StackPanel Orientation="Horizontal"><Button Content="Refresh diagnostics" Click="DiagnosticsClick"/><Button Content="Export report…" Click="ExportClick"/><Button Content="Exit desktop companion" Click="ExitClick"/></StackPanel>
         <TextBox x:Name="DiagnosticsBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Height="280" VerticalScrollBarVisibility="Auto"/>
         <TextBlock Text="Closing this window keeps the tray app running. Exit from the tray menu stops notifications, voice and desktop controls; background sensors continue in the service. Uninstall removes the service and startup task. Saved settings can be retained for reinstall." Style="{StaticResource Help}"/>
         <TextBlock Text="Independent community software. Not affiliated with or endorsed by Home Assistant." Style="{StaticResource Help}"/>

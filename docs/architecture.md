@@ -5,6 +5,7 @@
 1. **Core library:** settings, contracts, sensor descriptions, command validation, retries, transport protocol, and charging decisions.
 2. **Windows service:** low-frequency sensors, MQTT and Mobile App transports, command authorization, settings/secret storage, bounded diagnostic logs, and authenticated named-pipe IPC. Windows Service Control Manager provides crash recovery. No interactive UI runs in session 0.
 3. **Native WPF tray app:** setup, permission switches, status, notifications, media/session controls, custom command presets, push-to-talk and Assist playback. Its failure does not terminate service monitoring. User-session actions are never executed in the service's session.
+4. **Native desktop launcher:** runs in the signed-in user's session and supervises the WPF process. It restarts non-zero exits after 5, 15 and 30 seconds, with a three-restart budget per ten minutes. A normal tray Exit stops the launcher. This avoids relying solely on Task Scheduler's restart behavior, which did not recover a forced UI termination in local testing.
 
 ## Connections
 

@@ -1,3 +1,4 @@
+param([switch]$TestNormalExit, [switch]$TestSettings)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -22,6 +23,20 @@ foreach ($name in $expected) {
             if (-not $field -or -not $field.Current.IsPassword) { throw 'A credential input is not protected as a password field.' }
         }
     }
+    if ($name -eq 'Permissions' -and $TestSettings) {
+        $toggle = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'NotificationsCheck')))
+        $pattern = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        $original = $pattern.Current.ToggleState
+        $saveButton = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Save permissions')))
+        foreach ($iteration in @(1,2)) {
+            $pattern.Toggle()
+            $saveButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Seconds 2
+            $feedback = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'Feedback')))
+            if ($feedback.Current.Name -notlike 'Settings encrypted and saved*') { throw 'Native settings save did not complete successfully.' }
+        }
+        if ($pattern.Current.ToggleState -ne $original) { throw 'The notification permission did not return to its original state.' }
+    }
 }
 $diagnosticsButton = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Refresh diagnostics')))
 $diagnosticsButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -30,5 +45,10 @@ $reportField = $window.FindFirst([System.Windows.Automation.TreeScope]::Descenda
 $report = $reportField.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
 if (-not $report -or $report -eq 'The background service is unavailable.') { throw 'Native diagnostics could not contact the service.' }
 if ($report -match 'Bearer|access_token|webhook|https?://|\b(?:\d{1,3}\.){3}\d{1,3}\b') { throw 'Diagnostics may contain private connection data.' }
-($tabs | Where-Object { $_.Current.Name -eq 'Overview' } | Select-Object -First 1).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+if ($TestNormalExit) {
+    $exitButton = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Exit desktop companion')))
+    $exitButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+} else {
+    ($tabs | Where-Object { $_.Current.Name -eq 'Overview' } | Select-Object -First 1).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+}
 Write-Output 'PASS: all six native tabs selectable; password controls masked; service diagnostics available and sanitized.'

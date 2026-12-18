@@ -10,6 +10,19 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        var launcher = Path.Combine(AppContext.BaseDirectory, "Companion.DesktopHost.exe");
+        if (!e.Args.Contains("--managed") && File.Exists(launcher))
+        {
+            try
+            {
+                var info = new System.Diagnostics.ProcessStartInfo(launcher) { UseShellExecute = false, CreateNoWindow = true };
+                if (e.Args.Contains("--tray")) info.ArgumentList.Add("--tray");
+                using var process = System.Diagnostics.Process.Start(info);
+            }
+            catch (Exception) { System.Windows.MessageBox.Show("The desktop launcher could not start. Try opening Windows Companion from the Start menu.", "Windows Companion"); }
+            Shutdown();
+            return;
+        }
         _singleton = new Mutex(true, "Local\\HomeAssistantWindowsCompanion.Desktop", out var first);
         if (!first)
         {

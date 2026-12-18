@@ -111,4 +111,13 @@ public sealed class PolicyTests
         Assert.Throws<ArgumentException>(() => AssistProtocol.AudioFrame(42, [1]));
         Assert.Throws<ArgumentException>(() => AssistProtocol.AudioFrame(42, new byte[6402]));
     }
+    [Fact] public void DesktopCrashRecoveryIsBoundedAndResetsAfterStableOperation()
+    {
+        var budget = new CrashRecoveryBudget(); var now = DateTimeOffset.UtcNow;
+        Assert.Equal(TimeSpan.FromSeconds(5), budget.RecordFailure(now));
+        Assert.Equal(TimeSpan.FromSeconds(15), budget.RecordFailure(now.AddSeconds(1)));
+        Assert.Equal(TimeSpan.FromSeconds(30), budget.RecordFailure(now.AddSeconds(2)));
+        Assert.Null(budget.RecordFailure(now.AddSeconds(3)));
+        Assert.Equal(TimeSpan.FromSeconds(5), budget.RecordFailure(now.AddMinutes(11)));
+    }
 }

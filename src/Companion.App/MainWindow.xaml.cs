@@ -255,6 +255,7 @@ public partial class MainWindow : Window
     private void CancelVoiceClick(object sender, RoutedEventArgs e) => _voiceStop?.Cancel();
     private async void RefreshClick(object sender, RoutedEventArgs e) => await RefreshAsync();
     private void HideClick(object sender, RoutedEventArgs e) => Hide();
+    private void ExitClick(object sender, RoutedEventArgs e) => ExitApp();
     private async void TestClick(object sender, RoutedEventArgs e)
     {
         try

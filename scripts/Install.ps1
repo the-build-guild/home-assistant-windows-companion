@@ -13,7 +13,7 @@ if (-not $OwnerSid) { $OwnerSid = $identity.User.Value }
 $ownerIdentity = New-Object Security.Principal.SecurityIdentifier($OwnerSid)
 $ownerAccount = $ownerIdentity.Translate([Security.Principal.NTAccount]).Value
 $package = (Resolve-Path -LiteralPath $PackageRoot).Path
-foreach ($relative in @('service/Companion.Service.exe','desktop/WindowsCompanion.exe')) {
+foreach ($relative in @('service/Companion.Service.exe','desktop/WindowsCompanion.exe','desktop/Companion.DesktopHost.exe')) {
     if (-not (Test-Path -LiteralPath (Join-Path $package $relative))) { throw 'Package is incomplete. Run scripts/Build.ps1 -Publish first.' }
 }
 if (Test-Path -LiteralPath (Join-Path $package 'SHA256SUMS.txt')) {
@@ -29,8 +29,11 @@ $installDirectory = Join-Path $env:ProgramFiles 'HAWindowsCompanion'
 $dataDirectory = Join-Path $env:ProgramData 'HAWindowsCompanion'
 $service = Get-Service -Name HAWindowsCompanion -ErrorAction SilentlyContinue
 $desktopPath = Join-Path $installDirectory 'desktop/WindowsCompanion.exe'
+$desktopHostPath = Join-Path $installDirectory 'desktop/Companion.DesktopHost.exe'
 $runningDesktop = Get-Process -Name WindowsCompanion -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $desktopPath }
 if ($runningDesktop) { throw 'Exit the installed desktop companion from its tray menu before upgrading.' }
+$runningHost = Get-Process -Name Companion.DesktopHost -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $desktopHostPath }
+if ($runningHost) { throw 'Exit the installed desktop companion and allow its launcher to stop before upgrading.' }
 if ($ImportSettings) {
     if (-not (Test-Path -LiteralPath $ImportSettings)) { throw 'The import settings file does not exist.' }
     if (Test-Path -LiteralPath (Join-Path $dataDirectory 'settings.dpapi')) { throw 'Settings already exist. Import is only supported on first installation.' }
@@ -94,7 +97,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not configure delayed service startup.' 
 & sc.exe failure HAWindowsCompanion reset= 86400 actions= restart/5000/restart/15000/restart/60000 | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Could not configure service crash recovery.' }
 & sc.exe failureflag HAWindowsCompanion 1 | Out-Null
-$action = New-ScheduledTaskAction -Execute $desktopPath -Argument '--tray'
+$action = New-ScheduledTaskAction -Execute $desktopHostPath -Argument '--tray'
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $ownerAccount
 $taskPrincipal = New-ScheduledTaskPrincipal -UserId $ownerAccount -LogonType Interactive -RunLevel Limited
 $taskSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval ([TimeSpan]::FromMinutes(1)) -MultipleInstances IgnoreNew
@@ -103,7 +106,7 @@ $shortcutDirectory = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 
 New-Item -ItemType Directory -Path $shortcutDirectory -Force | Out-Null
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut((Join-Path $shortcutDirectory 'Windows Companion.lnk'))
-$shortcut.TargetPath = $desktopPath
+$shortcut.TargetPath = $desktopHostPath
 $shortcut.WorkingDirectory = Split-Path -Parent $desktopPath
 $shortcut.Save()
 $uninstallDirectory = Join-Path $installDirectory 'setup'

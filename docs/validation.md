@@ -1,21 +1,58 @@
-# Validation and handover gate
+# Validation report
 
-Status values are **pending**, **passed**, **failed**, or **not exercised**. Do not imply a pending or simulated check proves live operation.
+Private preview 0.1.0, verified on Windows 11 x64 on 2026-12-18. This report contains no deployment addresses, credentials, personal device names, or inventory. It records observed results, not a guarantee that software cannot crash.
 
-| Area | Required checks | Initial status |
-| --- | --- | --- |
-| Build | Release build, warnings, self-contained publish | Pending |
-| Settings | Validation, atomic save, corruption recovery, secret redaction | Pending |
-| Controls | Permission denial, stale/duplicate/retained rejection, malformed input, queue limits | Pending |
-| Sensors | Battery API, no battery, invalid values, CPU/memory/disk isolation | Pending |
-| MQTT | Discovery, state, commands, TLS, reconnect, broker restart, last will | Pending |
-| Direct | Authentication, registration, sensors, local push, reconnect, invalid token | Pending |
-| IPC | Owner authorization, other-user denial, broken connection, concurrent requests | Pending |
-| UI | Native launch, responsive status, settings validation, minimize/restore, single instance | Pending |
-| Voice | PCM format, cancellation, duration/buffer bounds, absent device, Assist events | Pending |
-| Service | Install, start/stop, recovery configuration, logout independence | Pending |
-| Charging | Thresholds, middle band, unknown/stale sensor, startup, reconnect, override | Pending |
-| Privacy | No tracked secrets, no private host information, sanitized logs/PRs | Pending |
-| Endurance | Bounded offline retries and resources; record actual run duration | Pending |
+## Build and automated checks
 
-Power actions are tested through injected implementations, not by shutting down the workstation. Live charger switching requires a separate supervised check. Microphone capture and audible playback require a user-present check before final acceptance.
+- Release solution build: **passed**, zero warnings and zero errors; compiler/NuGet warnings are treated as errors.
+- C# suite: **100 passed, 0 failed, 0 skipped**. Includes command authorization/expiry/duplicates/rate limits, durable replay reservations, corruption recovery, Windows sensor bounds, DPAPI, pipe ACLs/framing/cancellation, desktop permission denials, injected power-request success/refusal, harmless preset execution/failure/timeout, synthetic voice lifecycle/cancellation, fragmented WebSockets, authentication refusal, malformed push notifications, direct reconnect, and an actual loopback MQTT broker restart.
+- Charging YAML decision templates: **13 passed**. Tests evaluate the actual blueprint's Jinja templates, including boundaries, middle band, unknown/unavailable/invalid/NaN battery, stale/future timestamps, override and threshold ordering.
+- Self-contained Windows x64 service, WPF app and desktop launcher: **published successfully**, without a machine-wide .NET runtime prerequisite. Package SHA-256 manifest is generated and verified before installation.
+- GitHub Windows CI runs are tracked in the PR; they use synthetic/loopback data and no deployment secrets.
+
+## Native Windows and live integration
+
+| Check | Observed result |
+| --- | --- |
+| First install, upgrade, uninstall and reinstall | Passed; service/task/shortcut created correctly; uninstall retained encrypted settings; reinstall reused registration |
+| Setup preflight | Refused upgrade/uninstall with a running desktop before stopping monitoring |
+| Boot service | Ran in the Windows service session and published while desktop app was absent; an actual OS reboot was not performed |
+| Service crash recovery | Forced termination recovered through SCM in **6.6 seconds**; direct connection recovered |
+| Replay after service crash | Previously completed harmless notification command was rejected as a duplicate after restart |
+| Native UI crash recovery | Forced UI termination recovered through the native launcher in **5.6 seconds** |
+| Deliberate UI exit | Exit closed the UI and launcher normally without respawning; background monitoring continued |
+| Native UI Automation | Six tabs selectable; token/password inputs masked; diagnostics available and sanitized |
+| Native settings flow | Notification permission toggled, saved, restored and saved again; encrypted credential preserved and direct connection remained usable |
+| Local IPC | Owner client worked; malformed/unknown requests rejected; invalid settings did not replace valid settings; pipe DACL limited to owner/SYSTEM/administrators |
+| Live HA sensors | Ten expected sensors registered; last-update timestamp fresh |
+| Live notification | Local WebSocket push confirmed; harmless notification executed and final desktop completion observed |
+| HA blueprint acceptance | Charging and direct-command blueprints saved without overwriting an existing blueprint; server-side input substitution passed; no automation/script executed |
+| Privacy | Real token and private deployment addresses absent from tracked files and Git history; runtime directory ignored; diagnostics exclude endpoints and secrets |
+
+Task Scheduler's configured restart policy did **not** recover a forced desktop termination during testing. The implementation was changed to supervise the UI with a separate native launcher; its actual crash recovery and normal-exit behavior then passed. SCM remains responsible for the separate boot service.
+
+## Remaining acceptance and limits
+
+| Check | Status and reason |
+| --- | --- |
+| Real microphone and spoken Assist response | **Not exercised**; requires the user present, Windows microphone access, and a configured HA speech-to-text pipeline. Synthetic audio lifecycle and wire protocol passed without activating a microphone |
+| Actual lock/sleep/restart/shutdown | **Not exercised** on the workstation. Permission and power-request behavior tested through injected implementations; no forced application termination requested |
+| Physical charger switching | **Not exercised**. Select and supervise the actual charger switch before enabling the automation |
+| Production MQTT connection and TLS | **Not exercised** with deployment credentials. Loopback discovery, retained-command handling, malformed input and broker restart passed; endpoint/TLS settings policy validated |
+| Overnight/24-hour endurance | **Not exercised**; observed operation and recovery checks are short runs, not a long-duration soak |
+| Actual OS reboot, logout and resume | **Not exercised**. Service/session separation and process recovery passed; hardware sleep/resume needs a user-present check |
+| Other Windows users/hardware/architectures | **Not exercised** beyond ACL inspection and the current Windows 11 x64 environment |
+| Full settings wipe and interrupted installer transactions | **Not exercised** against real credentials. Normal uninstall retains settings; application-file swap rollback exists, while later registration failures may require rerunning setup |
+| Code signing | **Not configured**; package is an unsigned private development build |
+
+Power actions and switch commands were never used as unattended smoke tests. The preview is ready for review and supervised acceptance, not an assertion that the remaining checks have passed.
+
+## Reproduce
+
+```powershell
+scripts\Build.ps1 -Publish
+scripts\Test-DesktopUi.ps1
+scripts\Test-DesktopUi.ps1 -TestSettings
+```
+
+The UI script requires an open companion window. `-TestSettings` changes only notification permission temporarily and restores its original state. `-TestNormalExit` deliberately exits the desktop app. The sanitized `Companion.Checks` tool supports service status, IPC failure cases, live sensors, notification completion, duplicate notification refusal, blueprint acceptance and Assist configuration checks. See [development.md](development.md).

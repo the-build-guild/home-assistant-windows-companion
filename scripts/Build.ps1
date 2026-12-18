@@ -16,7 +16,7 @@ $python = if (Test-Path -LiteralPath '.venv/Scripts/python.exe') { Join-Path $wo
 & $python scripts/test_blueprint.py
 if ($LASTEXITCODE -ne 0) { throw 'Blueprint validation failed.' }
 if ($Publish) {
-    foreach ($project in @(@{Name='service';Path='src/Companion.Service/Companion.Service.csproj'}, @{Name='desktop';Path='src/Companion.App/Companion.App.csproj'})) {
+    foreach ($project in @(@{Name='service';Path='src/Companion.Service/Companion.Service.csproj'}, @{Name='desktop';Path='src/Companion.App/Companion.App.csproj'}, @{Name='desktop';Path='src/Companion.DesktopHost/Companion.DesktopHost.csproj'})) {
         & $dotnet publish $project.Path -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o (Join-Path $workspace ('artifacts/package/' + $project.Name)) --nologo
         if ($LASTEXITCODE -ne 0) { throw ('Publish failed for ' + $project.Name) }
     }

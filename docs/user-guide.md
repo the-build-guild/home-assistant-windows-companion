@@ -2,11 +2,13 @@
 
 ## Install
 
-Use a self-contained Windows x64 package produced by `scripts/Build.ps1 -Publish`. Extract the complete package to a local folder. Open `desktop/WindowsCompanion.exe` and choose **Install background service** on Overview. Windows requests administrator approval to install the service and the sign-in task. The desktop app itself runs without elevation.
+Use a self-contained Windows x64 package produced by `scripts/Build.ps1 -Publish`. Extract the complete package to a local folder. Open `desktop/Companion.DesktopHost.exe` and choose **Install background service** on Overview. Windows requests administrator approval to install the service and the sign-in task. The desktop app uses the signed-in user's permissions; the launcher does not request elevation.
 
 Alternatively run `Install.ps1` from an elevated PowerShell window. If another administrator account supplies elevation, pass `-OwnerSid` for the intended Windows user's SID. Only that owner, SYSTEM, and administrators can access the local service pipe.
 
 Open **Windows Companion** from the Start menu after installation. Closing its window keeps it in the tray. The service reports sensors before sign-in; notifications, session/media controls, custom presets, and voice require the signed-in tray app. The service's startup task does not turn on the microphone.
+
+A small native launcher restarts unexpected desktop exits after bounded delays. Choosing **Exit desktop companion** from the tray exits normally and is not automatically undone. After three crashes within ten minutes, automatic recovery stops; reopen the app and inspect diagnostics. A corrupt command-replay journal temporarily refuses commands for three minutes rather than risk executing a previously accepted action again.
 
 ## Connect
 

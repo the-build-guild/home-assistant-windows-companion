@@ -23,6 +23,19 @@ public sealed class DesktopTests
         await new DesktopActions().ExecuteAsync(Command("notify") with { Message = "test" }, new(), (_, text) => called = text == "test", CancellationToken.None);
         Assert.True(called);
     }
+    [Theory] [InlineData("shutdown", "/s")] [InlineData("restart", "/r")]
+    public async Task AuthorizedPowerRequestUsesInjectedBoundaryWithoutChangingRealPower(string action, string expected)
+    {
+        var requested = "";
+        var actions = new DesktopActions((value, _) => { requested = value; return Task.CompletedTask; });
+        await actions.ExecuteAsync(Command(action), new() { Permissions = new() { Shutdown = true, Restart = true } }, (_, _) => { }, CancellationToken.None);
+        Assert.Equal(expected, requested);
+    }
+    [Fact] public async Task RefusedPowerRequestDoesNotReportSuccessfulExecution()
+    {
+        var actions = new DesktopActions((_, _) => throw new IOException("Simulated Windows policy refusal"));
+        await Assert.ThrowsAsync<IOException>(() => actions.ExecuteAsync(Command("shutdown"), new() { Permissions = new() { Shutdown = true } }, (_, _) => { }, CancellationToken.None));
+    }
     [Fact] public async Task ConfiguredHarmlessPresetRunsAndChecksExitStatus()
     {
         var settings = new CompanionSettings { Permissions = new() { CustomCommands = true }, Presets = [new() { Id = "test", Executable = Path.Combine(Environment.SystemDirectory, "cmd.exe"), Arguments = ["/c", "exit", "0"] }] };

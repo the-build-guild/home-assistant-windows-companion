@@ -6,8 +6,9 @@ using Companion.Core;
 
 namespace Companion.App;
 
-public sealed class DesktopActions
+public sealed class DesktopActions(Func<string, CancellationToken, Task>? powerRequest = null)
 {
+    private readonly Func<string, CancellationToken, Task> _powerRequest = powerRequest ?? StartShutdownAsync;
     public async Task ExecuteAsync(ControlCommand command, CompanionSettings settings, Action<string, string> notify, CancellationToken ct)
     {
         if (command.IsExpired(DateTimeOffset.UtcNow)) throw new TimeoutException("Command expired.");
@@ -18,8 +19,8 @@ public sealed class DesktopActions
             case "speak": await SpeakAsync(command.Message, ct); return;
             case "lock": if (!LockWorkStation()) throw new Win32Exception(); return;
             case "sleep": if (!SetSuspendState(false, false, false)) throw new Win32Exception(); return;
-            case "shutdown": StartShutdown("/s"); return;
-            case "restart": StartShutdown("/r"); return;
+            case "shutdown": await _powerRequest("/s", ct); return;
+            case "restart": await _powerRequest("/r", ct); return;
             case "media_play_pause": MediaKey(0xB3); return;
             case "media_next": MediaKey(0xB0); return;
             case "media_previous": MediaKey(0xB1); return;
@@ -53,7 +54,7 @@ public sealed class DesktopActions
         await completion.Task.WaitAsync(deadline.Token);
     }
 
-    private static void StartShutdown(string action)
+    private static async Task StartShutdownAsync(string action, CancellationToken ct)
     {
         var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe")) { UseShellExecute = false, CreateNoWindow = true };
         info.ArgumentList.Add(action);
@@ -61,6 +62,10 @@ public sealed class DesktopActions
         info.ArgumentList.Add("0");
         // Never pass /f: do not request forced application termination.
         using var process = Process.Start(info) ?? throw new IOException("Could not request the power action.");
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+        await process.WaitForExitAsync(deadline.Token);
+        if (process.ExitCode != 0) throw new IOException("Windows refused the power request.");
     }
 
     private static async Task RunPresetAsync(CommandPreset preset, CancellationToken ct)
