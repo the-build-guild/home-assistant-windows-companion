@@ -31,12 +31,37 @@ try
         Console.WriteLine("PASS: malformed local requests rejected; service remains responsive.");
         return 0;
     }
-    if (mode is not ("live" or "notify")) throw new ArgumentException("Use status, ipc-faults, live or notify.");
+    if (mode is not ("live" or "notify" or "duplicate-notify" or "blueprints" or "assist-config")) throw new ArgumentException("Use status, ipc-faults, live, notify, duplicate-notify, blueprints or assist-config.");
     if (args.Length < 2) throw new ArgumentException("Specify the protected service data directory.");
     var settings = new SettingsStore(Path.GetFullPath(args[1])).Current;
     if (!settings.DirectEnabled || string.IsNullOrEmpty(settings.WebhookId)) throw new IOException("Direct mode has not registered.");
     await using var socket = new HomeAssistantSocket();
     await socket.ConnectAsync(settings.HomeAssistantUrl, settings.HomeAssistantToken, deadline.Token);
+    if (mode == "assist-config")
+    {
+        var pipelines = await socket.RequestAsync("assist_pipeline/pipeline/list", null, deadline.Token);
+        var available = pipelines.GetProperty("result").GetProperty("pipelines").EnumerateArray().ToArray();
+        var ready = available.Any(p => p.TryGetProperty("stt_engine", out var stt) && stt.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(stt.GetString()));
+        Console.WriteLine(JsonDefaults.Serialize(new { assistApiAvailable = true, speechToTextConfigured = ready, microphoneActivated = false }));
+        return 0;
+    }
+    if (mode == "blueprints")
+    {
+        foreach (var (domain, filename) in new[] { ("automation", "laptop_charging.yaml"), ("script", "direct_pc_command.yaml") })
+        {
+            var path = "windows_companion/" + filename;
+            var listed = await socket.RequestAsync("blueprint/list", new Dictionary<string, object?> { ["domain"] = domain }, deadline.Token);
+            if (!listed.GetProperty("result").TryGetProperty(path, out _))
+            {
+                var yamlPath = Path.Combine(args.Length >= 3 ? args[2] : Environment.CurrentDirectory, "blueprints", filename);
+                await socket.RequestAsync("blueprint/save", new Dictionary<string, object?> { ["domain"] = domain, ["path"] = path, ["yaml"] = await File.ReadAllTextAsync(yamlPath, deadline.Token), ["allow_override"] = false }, deadline.Token);
+            }
+            Dictionary<string, object?> inputs = domain == "automation" ? new() { ["battery"] = "sensor.example_battery", ["last_update"] = "sensor.example_last_update", ["charger"] = "switch.example_charger", ["charge_to_full"] = "input_boolean.example_override" } : new() { ["notify_service"] = "notify.mobile_app_example_pc", ["action"] = "notify" };
+            await socket.RequestAsync("blueprint/substitute", new Dictionary<string, object?> { ["domain"] = domain, ["path"] = path, ["input"] = inputs }, deadline.Token);
+        }
+        Console.WriteLine("PASS: both blueprints accepted by Home Assistant and input substitution verified. No automation or script was created or executed.");
+        return 0;
+    }
     var registryReply = await socket.RequestAsync("config/entity_registry/list", null, deadline.Token);
     var entries = registryReply.GetProperty("result").EnumerateArray().Where(e => e.TryGetProperty("unique_id", out var unique) && unique.GetString()?.StartsWith(settings.WebhookId + "_", StringComparison.Ordinal) == true).ToArray();
     if (entries.Length < SensorCatalog.All.Length) throw new IOException("Not all expected sensors were registered.");
@@ -47,7 +72,7 @@ try
     var timestamp = states.Single(e => e.GetProperty("entity_id").GetString() == timestampId).GetProperty("state").GetString();
     if (!DateTimeOffset.TryParse(timestamp, out var sampledAt) || DateTimeOffset.UtcNow - sampledAt > TimeSpan.FromSeconds(90)) throw new IOException("Live sensor updates are stale.");
     Console.WriteLine("PASS: expected sensors registered in Home Assistant; live timestamp is fresh.");
-    if (mode == "notify")
+    if (mode is "notify" or "duplicate-notify")
     {
         if (!status.DesktopConnected) throw new IOException("The desktop companion must be connected for the notification check.");
         var devicesReply = await socket.RequestAsync("config/device_registry/list", null, deadline.Token);
@@ -57,7 +82,7 @@ try
         var services = await socket.RequestAsync("get_services", null, deadline.Token);
         var name = "mobile_app_" + string.Join("_", settings.DeviceName.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
         if (!services.GetProperty("result").GetProperty("notify").TryGetProperty(name, out _)) throw new IOException("The mobile-app notification service was not found.");
-        var command = new ControlCommand { Id = Guid.NewGuid().ToString("N"), Action = "notify", IssuedAt = DateTimeOffset.UtcNow, Title = "Windows Companion", Message = "Connection test passed. Your PC is connected to Home Assistant." };
+        var command = new ControlCommand { Id = args.Length >= 3 ? args[2] : Guid.NewGuid().ToString("N"), Action = "notify", IssuedAt = DateTimeOffset.UtcNow, Title = "Windows Companion", Message = "Connection test passed. Your PC is connected to Home Assistant." };
         await socket.RequestAsync("call_service", new Dictionary<string, object?> { ["domain"] = "notify", ["service"] = name, ["service_data"] = new { message = "Connection test", title = "Windows Companion", data = new { windows_companion = command } } }, deadline.Token);
         while (!deadline.IsCancellationRequested)
         {
@@ -65,6 +90,11 @@ try
             var update = await PipeProtocol.CallAsync("status", ct: deadline.Token);
             var current = JsonDefaults.Parse<ServiceStatus>(update.Data!.Value.GetRawText());
             if (current.LastCommand?.Id != command.Id) continue;
+            if (mode == "duplicate-notify")
+            {
+                if (current.LastCommand is { Status: "rejected", Detail: "duplicate_command" }) { Console.WriteLine("PASS: the live service rejected a duplicate command after restart."); return 0; }
+                if (current.LastCommand.Status is "completed" or "queued") throw new IOException("A duplicate command was eligible for execution.");
+            }
             if (current.LastCommand.Status == "completed") { Console.WriteLine("PASS: live local-push notification was received and executed by the native desktop app."); return 0; }
             if (current.LastCommand.Status is "failed" or "rejected" or "expired") throw new IOException("Desktop notification was not completed.");
         }

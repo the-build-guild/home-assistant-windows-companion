@@ -113,6 +113,16 @@ public sealed class WindowsTests : IDisposable
         Assert.True(reply.Success); Assert.Equal("status", reply.Data!.Value.GetString());
         await serve;
     }
+    [Fact] public void PipeAclContainsOnlyOwnerSystemAndAdministrators()
+    {
+        var owner = WindowsIdentity.GetCurrent().User!.Value;
+        using var server = PipeProtocol.CreateServer(owner, "acl-test-" + Guid.NewGuid().ToString("N"));
+        var acl = server.GetAccessControl();
+        var rules = acl.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<System.IO.Pipes.PipeAccessRule>().ToArray();
+        Assert.All(rules, rule => Assert.Contains(rule.IdentityReference.Value, new[] { owner, "S-1-5-18", "S-1-5-32-544" }));
+        Assert.True(acl.AreAccessRulesProtected);
+        Assert.DoesNotContain(rules, r => r.IdentityReference.Value is "S-1-1-0" or "S-1-5-11");
+    }
     [Fact] public async Task MissingPipeHonorsCancellation()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
@@ -126,6 +136,28 @@ public sealed class WindowsTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_directory, "companion.log.1")));
         Assert.True(new FileInfo(Path.Combine(_directory, "companion.log")).Length < 1000);
         new SafeLog(Path.Combine(_directory, "companion.log")).Write("test", "ignored_io_failure");
+    }
+    [Fact] public void ReplayReservationSurvivesProcessRestart()
+    {
+        var journal = new CommandJournal(_directory);
+        var command = new ControlCommand { Id = "restart-persistence-test", Action = "notify", IssuedAt = DateTimeOffset.UtcNow };
+        var first = new CommandGate(restored: journal.Restored, persist: journal.Persist);
+        Assert.True(first.Evaluate(command, new()).Accepted);
+        var restored = new CommandJournal(_directory);
+        var second = new CommandGate(restored: restored.Restored, persist: restored.Persist);
+        Assert.Equal("duplicate_command", second.Evaluate(command, new()).Reason);
+    }
+    [Fact] public void CorruptReplayJournalFailsClosedWhileOldRequestsCouldStillBeValid()
+    {
+        File.WriteAllText(Path.Combine(_directory, "command-journal.dpapi"), "corrupt");
+        var journal = new CommandJournal(_directory);
+        var gate = new CommandGate(restored: journal.Restored, persist: journal.Persist);
+        Assert.Equal("replay_store_unavailable", gate.Evaluate(new() { Id = "test", Action = "notify", IssuedAt = DateTimeOffset.UtcNow }, new()).Reason);
+    }
+    [Fact] public void ReplayPersistenceFailureNeverDispatchesAnAction()
+    {
+        var gate = new CommandGate(persist: _ => throw new IOException("Simulated full disk"));
+        Assert.False(gate.Evaluate(new() { Id = "test", Action = "notify", IssuedAt = DateTimeOffset.UtcNow }, new()).Accepted);
     }
     public void Dispose() { if (Directory.Exists(_directory)) Directory.Delete(_directory, true); }
 }

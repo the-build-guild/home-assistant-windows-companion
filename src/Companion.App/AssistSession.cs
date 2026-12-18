@@ -2,18 +2,18 @@ using System.Text.Json;
 using System.Threading.Channels;
 using Companion.Connectivity;
 using Companion.Core;
-using NAudio.Wave;
 
 namespace Companion.App;
 
-public sealed class AssistSession
+public sealed class AssistSession(Func<IAssistAudioInput>? audioFactory = null)
 {
+    private readonly Func<IAssistAudioInput> _audioFactory = audioFactory ?? (() => new WindowsAudioInput());
     private readonly TaskCompletionSource _finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public void FinishRecording() => _finish.TrySetResult();
 
     public async Task RunAsync(AssistCredentials credentials, bool speak, Action<string, string?> progress, CancellationToken ct)
     {
-        if (WaveInEvent.DeviceCount == 0) throw new IOException("No recording device is available.");
+        using var input = _audioFactory();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(90));
         await using var socket = new HomeAssistantSocket();
@@ -39,7 +39,7 @@ public sealed class AssistSession
                 {
                     case "run-start":
                         var handler = data.GetProperty("runner_data").GetProperty("stt_binary_handler_id").GetByte();
-                        audio = StreamAudioAsync(socket, handler, progress, recordingStop.Token);
+                        audio = StreamAudioAsync(socket, handler, progress, input, recordingStop.Token);
                         _ = audio.ContinueWith(_ => deadline.Cancel(), CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
                         break;
                     case "stt-end":
@@ -75,27 +75,26 @@ public sealed class AssistSession
         }
     }
 
-    private async Task StreamAudioAsync(HomeAssistantSocket socket, byte handler, Action<string, string?> progress, CancellationToken ct)
+    private async Task StreamAudioAsync(HomeAssistantSocket socket, byte handler, Action<string, string?> progress, IAssistAudioInput recorder, CancellationToken ct)
     {
         if (_finish.Task.IsCompleted) { await socket.SendBinaryAsync(AssistProtocol.AudioFrame(handler, []), ct); return; }
         var frames = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(16) { FullMode = BoundedChannelFullMode.Wait, SingleReader = true, SingleWriter = true });
-        using var recorder = new WaveInEvent { WaveFormat = new WaveFormat(AssistProtocol.SampleRate, 16, 1), BufferMilliseconds = 100, NumberOfBuffers = 3 };
-        recorder.DataAvailable += (_, e) =>
+        recorder.DataAvailable += bytes =>
         {
             try
             {
-                if (!frames.Writer.TryWrite(AssistProtocol.AudioFrame(handler, e.Buffer.AsSpan(0, e.BytesRecorded)))) frames.Writer.TryComplete(new IOException("Audio connection is too slow."));
+                if (!frames.Writer.TryWrite(AssistProtocol.AudioFrame(handler, bytes.Span))) frames.Writer.TryComplete(new IOException("Audio connection is too slow."));
             }
             catch (ArgumentException) { frames.Writer.TryComplete(new IOException("Recording device returned an unsupported audio frame.")); }
         };
-        recorder.RecordingStopped += (_, e) => frames.Writer.TryComplete(e.Exception);
+        recorder.Stopped += error => frames.Writer.TryComplete(error);
         using var capture = CancellationTokenSource.CreateLinkedTokenSource(ct);
         capture.CancelAfter(TimeSpan.FromSeconds(AssistProtocol.MaxRecordingSeconds));
         var finishWait = _finish.Task;
-        using var stopRegistration = capture.Token.Register(() => { try { recorder.StopRecording(); } catch (InvalidOperationException) { } });
+        using var stopRegistration = capture.Token.Register(() => { try { recorder.Stop(); } catch (InvalidOperationException) { } });
         try
         {
-            recorder.StartRecording();
+            recorder.Start();
             progress("Recording — click Finish recording when done", null);
             var sender = Task.Run(async () =>
             {
@@ -104,7 +103,7 @@ public sealed class AssistSession
             var cancelled = Task.Delay(Timeout.InfiniteTimeSpan, capture.Token);
             var completed = await Task.WhenAny(sender, finishWait, cancelled);
             if (completed == sender) await sender;
-            recorder.StopRecording();
+            recorder.Stop();
             frames.Writer.TryComplete();
             // Drain a bounded queue on a user finish, but stop immediately on cancellation.
             if (completed == finishWait)
@@ -121,7 +120,7 @@ public sealed class AssistSession
                 progress("Processing speech…", null);
             }
         }
-        finally { await capture.CancelAsync(); recorder.StopRecording(); }
+        finally { await capture.CancelAsync(); recorder.Stop(); }
     }
 
     private static async Task ObserveAudioAsync(Task audio)

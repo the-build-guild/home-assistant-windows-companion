@@ -22,6 +22,7 @@ public partial class App : System.Windows.Application
         DispatcherUnhandledException += (_, args) =>
         {
             _log.Write("desktop", "unhandled_ui_error");
+            if (args.Exception is OutOfMemoryException or AccessViolationException) return;
             args.Handled = true;
             if (MainWindow is MainWindow window) window.ShowError("An operation failed. Monitoring continues in the background service. Try the operation again.");
         };

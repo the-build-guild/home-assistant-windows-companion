@@ -22,6 +22,8 @@ The service holds the authoritative configuration. The tray app uses a secured l
 
 Commands name predefined actions. A shared expiry/deduplication gate prevents replay, a bounded queue prevents uncontrolled memory growth, and every action checks an explicit permission. Custom commands resolve only locally defined presets. The client can return a refusal, timeout, cancellation, or completion; receipt is never reported as successful execution.
 
+Recent command identifiers are reserved in an encrypted journal before dispatch so service restarts do not make them eligible again. A corrupt journal blocks commands for three minutes, beyond the maximum request lifetime, before accepting fresh reservations. Monitoring remains independent of journal recovery. Journal write failures deny the action rather than execute without replay protection.
+
 ## Charging
 
 The automation lives in Home Assistant so it can respond while the laptop sleeps. An unavailable or stale battery sensor triggers the configured charger-on fallback, but no fallback can operate if HA or the switch itself is offline. Override and threshold decisions are evaluated together so an override does not accidentally cut power.

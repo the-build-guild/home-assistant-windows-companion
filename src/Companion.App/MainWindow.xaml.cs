@@ -98,7 +98,7 @@ public partial class MainWindow : Window
             CpuValue.Text = Value(values, "cpu", "%");
             MemoryValue.Text = Value(values, "memory", "%");
             DiskValue.Text = "System disk free: " + Value(values, "disk_free", " GB");
-            PowerValue.Text = BooleanValue(values, "ac_connected") == true ? (BooleanValue(values, "charging") == true ? "Plugged in · charging" : "Plugged in") : "Running on battery";
+            PowerValue.Text = BooleanValue(values, "ac_connected") switch { true => BooleanValue(values, "charging") == true ? "Plugged in · charging" : "Plugged in", false => "Running on battery", null => "Power status unavailable" };
             ConnectionSummary.Text = status.Connections.Length == 0 ? "No connection enabled. Open Connections to configure Home Assistant." : string.Join(Environment.NewLine, status.Connections.Select(s => $"{s.Name}: {s.State} · {s.Detail}"));
             UpdateSummary.Text = status.Snapshot is null ? "Waiting for the first sample" : "Latest sample: " + status.Snapshot.CollectedAt.LocalDateTime.ToString("T", CultureInfo.CurrentCulture);
             CommandSummary.Text = status.LastCommand is null ? "No remote command received" : "Last command: " + status.LastCommand.Status + " · " + status.LastCommand.Detail;
@@ -198,17 +198,20 @@ public partial class MainWindow : Window
         try
         {
             var settings = _settings ?? throw new IOException();
+            var confirmed = false;
             if (command.IsExpired(DateTimeOffset.UtcNow)) { outcome = "expired"; return; }
             if (!settings.Permissions.Allows(command.Action)) { outcome = "rejected"; return; }
             if (ControlCommand.IsDisruptive(command.Action) && settings.Permissions.ConfirmDisruptive)
             {
                 if (System.Windows.MessageBox.Show(this, $"Home Assistant requested: {command.Action}.\nAllow this action on this PC?", "Confirm PC action", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { outcome = "cancelled"; return; }
+                confirmed = true;
                 if (command.IsExpired(DateTimeOffset.UtcNow)) { outcome = "expired"; return; }
             }
             // Re-read authoritative permissions after any local confirmation. Revocation wins over a queued action.
             var latest = await PipeProtocol.CallAsync("status", ct: _lifetime.Token);
             if (!latest.Success || latest.Data is null) { outcome = "rejected"; return; }
             settings = JsonDefaults.Parse<ServiceStatus>(latest.Data.Value.GetRawText()).Settings;
+            if (ControlCommand.IsDisruptive(command.Action) && settings.Permissions.ConfirmDisruptive && !confirmed) { outcome = "rejected"; return; }
             await _actions.ExecuteAsync(command, settings, ShowNotification, _lifetime.Token);
             outcome = "completed";
         }

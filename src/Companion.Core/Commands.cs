@@ -23,10 +23,10 @@ public sealed record CommandResult(string Id, string Status, string Detail, Date
 public sealed record CommandDecision(bool Accepted, string Reason);
 
 // One gate is shared by both network transports. Never dispatch before this check.
-public sealed class CommandGate(TimeProvider? clock = null)
+public sealed class CommandGate(TimeProvider? clock = null, IReadOnlyDictionary<string, DateTimeOffset>? restored = null, Action<IReadOnlyDictionary<string, DateTimeOffset>>? persist = null)
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
-    private readonly Dictionary<string, DateTimeOffset> _seen = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> _seen = restored is null ? new(StringComparer.Ordinal) : new(restored, StringComparer.Ordinal);
     private readonly object _sync = new();
     private readonly Queue<DateTimeOffset> _accepted = new();
     public CommandDecision Evaluate(ControlCommand command, CompanionSettings settings, bool retained = false)
@@ -45,6 +45,8 @@ public sealed class CommandGate(TimeProvider? clock = null)
             if (_seen.ContainsKey(command.Id)) return new(false, "duplicate_command");
             if (_accepted.Count >= 30 || _seen.Count >= 256) return new(false, "rate_limited");
             _seen[command.Id] = now;
+            try { persist?.Invoke(_seen); }
+            catch (Exception) { return new(false, "replay_store_unavailable"); }
             _accepted.Enqueue(now);
         }
         return new(true, "accepted");

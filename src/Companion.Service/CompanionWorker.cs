@@ -14,7 +14,7 @@ public sealed record RuntimePaths(string Directory);
 
 public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePaths paths) : BackgroundService
 {
-    private readonly CommandGate _gate = new();
+    private CommandGate _gate = new();
     private readonly WindowsSensors _sensors = new();
     private readonly ConcurrentDictionary<string, TransportStatus> _statuses = new();
     private readonly Channel<ControlCommand> _commands = Channel.CreateBounded<ControlCommand>(new BoundedChannelOptions(32) { FullMode = BoundedChannelFullMode.Wait });
@@ -28,6 +28,8 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        try
+        {
         var ownerPath = Path.Combine(paths.Directory, "owner.sid");
         if (File.Exists(ownerPath)) _ownerSid = File.ReadAllText(ownerPath).Trim();
         else
@@ -38,8 +40,23 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
         _ = new SecurityIdentifier(_ownerSid);
         Interlocked.Exchange(ref _desktopTick, long.MinValue / 2);
         if (!File.Exists(Path.Combine(paths.Directory, "settings.dpapi"))) store.Save(store.Current);
+        var journal = new CommandJournal(paths.Directory);
+        _gate = new(restored: journal.Restored, persist: journal.Persist);
         log.Write("service", "started");
-        await Task.WhenAll(SensorLoopAsync(stoppingToken), TransportSupervisorAsync(stoppingToken), PipeLoopAsync(stoppingToken));
+        var workers = new[] { SensorLoopAsync(stoppingToken), TransportSupervisorAsync(stoppingToken), PipeLoopAsync(stoppingToken) };
+        var finished = await Task.WhenAny(workers);
+        await finished;
+        if (!stoppingToken.IsCancellationRequested) throw new IOException("Background worker stopped unexpectedly.");
+        await Task.WhenAll(workers);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            log.Write("service", "fatal_background_worker_exit");
+            // .NET 10 can otherwise stop the host with a success exit code after a worker failure.
+            // A process failure is necessary for SCM crash recovery to take effect reliably.
+            Environment.Exit(1);
+        }
     }
 
     private async Task SensorLoopAsync(CancellationToken ct)
@@ -114,7 +131,9 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
     private async Task PipeLoopAsync(CancellationToken ct)
     {
         // Four isolated pipe instances prevent one stalled client blocking all other requests.
-        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => PipeListenerAsync(ct)));
+        var listeners = Enumerable.Range(0, 4).Select(_ => PipeListenerAsync(ct)).ToArray();
+        await await Task.WhenAny(listeners);
+        if (!ct.IsCancellationRequested) throw new IOException("Pipe listener stopped unexpectedly.");
     }
 
     private async Task PipeListenerAsync(CancellationToken ct)
@@ -131,7 +150,7 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
                 // Pipe ACLs admit only the configured user, SYSTEM and administrators.
                 IpcReply response;
                 try { response = HandleRequest(request); }
-                catch (ArgumentException) { response = IpcReply.Fail("Invalid settings or request. Review the entered values."); }
+                catch (ArgumentException ex) { response = IpcReply.Fail(ex.Message); }
                 catch (Exception ex) when (ex is JsonException or InvalidOperationException or NullReferenceException) { response = IpcReply.Fail("Invalid request."); }
                 await PipeProtocol.WriteAsync(pipe, response, deadline.Token);
             }

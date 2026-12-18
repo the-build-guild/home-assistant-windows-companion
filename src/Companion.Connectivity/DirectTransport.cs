@@ -11,7 +11,7 @@ public sealed class DirectTransport(Func<string, Task> saveWebhook) : ICompanion
     public string Name => "Direct";
     public async Task RunAsync(CompanionSettings settings, Func<SensorSnapshot> snapshot, Func<ControlCommand, bool, Task<CommandResult>> command, Action<TransportStatus> status, CancellationToken ct)
     {
-        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(settings.HomeAssistantUrl), Timeout = TimeSpan.FromSeconds(15) };
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(settings.HomeAssistantUrl), Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 1_048_576 };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", settings.HomeAssistantToken);
         var webhook = settings.WebhookId;
         var attempt = 0;
