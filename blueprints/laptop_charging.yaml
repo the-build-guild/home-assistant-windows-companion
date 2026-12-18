@@ -1,0 +1,113 @@
+blueprint:
+  name: Windows Companion - reliable laptop charging
+  description: >-
+    Control a charger switch using battery percentage and the companion's last-update
+    timestamp. Uses separate start/stop thresholds, a charge-to-full helper, and an
+    ON fallback for stale/invalid data. Requires Home Assistant and the switch to be
+    reachable. Create an input_boolean helper for the charge-to-full override.
+  domain: automation
+  input:
+    battery:
+      name: Laptop battery percentage
+      selector:
+        entity:
+          domain: sensor
+          device_class: battery
+    last_update:
+      name: Companion last-update timestamp
+      description: Use the timestamp from the same direct or MQTT device as the battery.
+      selector:
+        entity:
+          domain: sensor
+          device_class: timestamp
+    charger:
+      name: Charger plug
+      selector:
+        entity:
+          domain: switch
+    charge_to_full:
+      name: Charge-to-full override helper
+      description: When ON, keep the charger ON. Turn this helper OFF to resume thresholds.
+      selector:
+        entity:
+          domain: input_boolean
+    start_percent:
+      name: Start charging at or below
+      default: 40
+      selector:
+        number:
+          min: 0
+          max: 99
+          unit_of_measurement: '%'
+          mode: box
+    stop_percent:
+      name: Stop charging at or above
+      default: 80
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: '%'
+          mode: box
+    max_age_seconds:
+      name: Maximum reading age
+      description: Use at least three times the configured companion publish interval.
+      default: 180
+      selector:
+        number:
+          min: 30
+          max: 1800
+          unit_of_measurement: s
+          mode: box
+
+triggers:
+  - trigger: state
+    entity_id: !input battery
+  - trigger: state
+    entity_id: !input last_update
+  - trigger: state
+    entity_id: !input charge_to_full
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    minutes: /1
+
+variables:
+  battery_entity: !input battery
+  timestamp_entity: !input last_update
+  override_entity: !input charge_to_full
+  lower: !input start_percent
+  upper: !input stop_percent
+  max_age: !input max_age_seconds
+
+actions:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {% set age = as_timestamp(now()) - as_timestamp(states(timestamp_entity), 0) %}
+              {{ states(override_entity) != 'off'
+                 or lower | float >= upper | float
+                 or not is_number(states(battery_entity))
+                 or states(battery_entity) | float(-1) < 0
+                 or states(battery_entity) | float(101) > 100
+                 or age < 0 or age > max_age | float }}
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: !input charger
+      - conditions:
+          - condition: template
+            value_template: '{{ states(battery_entity) | float(101) <= lower | float }}'
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: !input charger
+      - conditions:
+          - condition: template
+            value_template: '{{ states(battery_entity) | float(-1) >= upper | float }}'
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: !input charger
+mode: restart

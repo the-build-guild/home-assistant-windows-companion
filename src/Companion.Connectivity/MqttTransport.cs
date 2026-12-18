@@ -1,4 +1,5 @@
 using System.Text;
+using System.Buffers;
 using System.Text.Json;
 using Companion.Core;
 using MQTTnet;
@@ -45,7 +46,8 @@ public sealed class MqttTransport : ICompanionTransport
                 var connected = await client.ConnectAsync(builder.Build(), deadline.Token);
                 if (connected.ResultCode != MqttClientConnectResultCode.Success) throw new IOException("Broker refused authentication or connection.");
                 var subscription = new MqttClientSubscribeOptionsBuilder().WithTopicFilter(f => f.WithTopic(root + "/command").WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)).WithTopicFilter(f => f.WithTopic("homeassistant/status")).Build();
-                await client.SubscribeAsync(subscription, deadline.Token);
+                var subscribed = await client.SubscribeAsync(subscription, deadline.Token);
+                if (subscribed.Items.Any(item => (int)item.ResultCode >= 128)) throw new IOException("Broker rejected the command subscription.");
                 await DiscoverAsync(client, settings, ct);
                 await PublishAsync(client, root + "/availability", "online", true, ct);
                 status(new(Name, "connected", "Discovery and state connected", DateTimeOffset.UtcNow));
@@ -83,6 +85,11 @@ public sealed class MqttTransport : ICompanionTransport
     private static async Task DiscoverAsync(IMqttClient client, CompanionSettings settings, CancellationToken ct)
     {
         foreach (var sensor in SensorCatalog.All) await PublishAsync(client, MqttDiscovery.Topic(settings, sensor), JsonDefaults.Serialize(MqttDiscovery.Sensor(settings, sensor)), true, ct);
+        foreach (var (action, name) in MqttDiscovery.Actions)
+        {
+            var topic = $"homeassistant/button/{settings.DeviceId}/{action}/config";
+            await PublishAsync(client, topic, settings.Permissions.Allows(action) ? JsonDefaults.Serialize(MqttDiscovery.Button(settings, action, name)) : "", true, ct);
+        }
     }
     private static async Task PublishAsync(IMqttClient client, string topic, string payload, bool retain, CancellationToken ct)
     {

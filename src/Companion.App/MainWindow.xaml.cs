@@ -1,0 +1,322 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Diagnostics;
+using System.Security.Principal;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Threading;
+using Companion.Core;
+using Companion.Windows;
+using Forms = System.Windows.Forms;
+
+namespace Companion.App;
+
+public partial class MainWindow : Window
+{
+    private readonly SafeLog _log;
+    private readonly DesktopActions _actions = new();
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly ObservableCollection<CommandPreset> _presets = [];
+    private readonly Forms.NotifyIcon _tray = new();
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly EventWaitHandle _showSignal = new(false, EventResetMode.AutoReset, "Local\\HomeAssistantWindowsCompanion.Show");
+    private CompanionSettings? _settings;
+    private bool _refreshing, _executing, _exiting;
+    private AssistSession? _voice;
+    private CancellationTokenSource? _voiceStop;
+
+    public MainWindow(SafeLog log)
+    {
+        _log = log;
+        InitializeComponent();
+        PresetList.ItemsSource = _presets;
+        _timer.Tick += async (_, _) => await RefreshAsync();
+        _timer.Start();
+        _ = RefreshAsync();
+        _ = WatchShowSignalAsync();
+    }
+
+    public void InitializeTray()
+    {
+        _tray.Icon = System.Drawing.SystemIcons.Application;
+        _tray.Text = "Home Assistant Windows Companion";
+        _tray.Visible = true;
+        _tray.DoubleClick += (_, _) => RestoreWindow();
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Open companion", null, (_, _) => RestoreWindow());
+        menu.Items.Add("Exit desktop companion", null, (_, _) => ExitApp());
+        _tray.ContextMenuStrip = menu;
+    }
+
+    private async Task WatchShowSignalAsync()
+    {
+        try
+        {
+            while (!_lifetime.IsCancellationRequested)
+            {
+                if (_showSignal.WaitOne(0)) RestoreWindow();
+                await Task.Delay(500, _lifetime.Token);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+    private void RestoreWindow() { Show(); WindowState = WindowState.Normal; Activate(); }
+    private void ExitApp()
+    {
+        _exiting = true;
+        _lifetime.Cancel();
+        _voiceStop?.Cancel();
+        _timer.Stop();
+        _tray.Visible = false;
+        _tray.Dispose();
+        _showSignal.Dispose();
+        System.Windows.Application.Current.Shutdown();
+    }
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_exiting) { e.Cancel = true; Hide(); }
+        base.OnClosing(e);
+    }
+    public void ShowError(string message) => Feedback.Text = message;
+
+    private async Task RefreshAsync()
+    {
+        if (_refreshing || _lifetime.IsCancellationRequested) return;
+        _refreshing = true;
+        try
+        {
+            var reply = await PipeProtocol.CallAsync("status", ct: _lifetime.Token);
+            if (!reply.Success || reply.Data is null) throw new IOException();
+            var status = JsonDefaults.Parse<ServiceStatus>(reply.Data.Value.GetRawText());
+            ServiceBadge.Text = "Background service running";
+            if (_settings is null) LoadSettings(status);
+            // Update authoritative permissions after settings were changed by another authorized client.
+            _settings = status.Settings;
+            var values = status.Snapshot?.Values;
+            BatteryValue.Text = Value(values, "battery", "%");
+            CpuValue.Text = Value(values, "cpu", "%");
+            MemoryValue.Text = Value(values, "memory", "%");
+            DiskValue.Text = "System disk free: " + Value(values, "disk_free", " GB");
+            PowerValue.Text = BooleanValue(values, "ac_connected") == true ? (BooleanValue(values, "charging") == true ? "Plugged in · charging" : "Plugged in") : "Running on battery";
+            ConnectionSummary.Text = status.Connections.Length == 0 ? "No connection enabled. Open Connections to configure Home Assistant." : string.Join(Environment.NewLine, status.Connections.Select(s => $"{s.Name}: {s.State} · {s.Detail}"));
+            UpdateSummary.Text = status.Snapshot is null ? "Waiting for the first sample" : "Latest sample: " + status.Snapshot.CollectedAt.LocalDateTime.ToString("T", CultureInfo.CurrentCulture);
+            CommandSummary.Text = status.LastCommand is null ? "No remote command received" : "Last command: " + status.LastCommand.Status + " · " + status.LastCommand.Detail;
+            await PipeProtocol.CallAsync("desktop_ping", ct: _lifetime.Token);
+            if (!_executing)
+            {
+                var polled = await PipeProtocol.CallAsync("desktop_poll", ct: _lifetime.Token);
+                if (polled.Success && polled.Data is { ValueKind: JsonValueKind.Object })
+                {
+                    var command = CommandParser.Parse(polled.Data.Value.GetRawText());
+                    _executing = true;
+                    _ = ExecuteCommandAsync(command);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            ServiceBadge.Text = "Service unavailable";
+            ConnectionSummary.Text = "The background service is not responding. Install or start HAWindowsCompanion, then this app will reconnect automatically.";
+        }
+        finally { _refreshing = false; }
+    }
+
+    private void LoadSettings(ServiceStatus status)
+    {
+        var settings = status.Settings;
+        _settings = settings;
+        DeviceNameBox.Text = settings.DeviceName;
+        HaUrlBox.Text = settings.HomeAssistantUrl;
+        DirectCheck.IsChecked = settings.DirectEnabled;
+        MqttCheck.IsChecked = settings.MqttEnabled;
+        LocalHttpCheck.IsChecked = settings.AllowLocalHttp;
+        MqttHostBox.Text = settings.MqttHost;
+        MqttPortBox.Text = settings.MqttPort.ToString(CultureInfo.InvariantCulture);
+        MqttUserBox.Text = settings.MqttUsername;
+        TlsCheck.IsChecked = settings.MqttTls;
+        IntervalBox.Text = settings.PollSeconds.ToString(CultureInfo.InvariantCulture);
+        PipelineBox.Text = settings.AssistPipelineId;
+        TokenLabel.Text = status.HasToken ? "Home Assistant token (saved; leave blank to keep)" : "Home Assistant token";
+        MqttPasswordLabel.Text = status.HasMqttPassword ? "MQTT password (saved; leave blank to keep)" : "MQTT password";
+        var p = settings.Permissions;
+        NotificationsCheck.IsChecked = p.Notifications;
+        SpeechCheck.IsChecked = p.Speech;
+        MediaCheck.IsChecked = p.Media;
+        LockCheck.IsChecked = p.Lock;
+        SleepCheck.IsChecked = p.Sleep;
+        RestartCheck.IsChecked = p.Restart;
+        ShutdownCheck.IsChecked = p.Shutdown;
+        CustomCheck.IsChecked = p.CustomCommands;
+        MicrophoneCheck.IsChecked = p.Microphone;
+        ConfirmCheck.IsChecked = p.ConfirmDisruptive;
+        _presets.Clear();
+        foreach (var preset in settings.Presets) _presets.Add(preset);
+    }
+
+    private static string Value(IReadOnlyDictionary<string, object?>? values, string key, string suffix)
+    {
+        if (values is null || !values.TryGetValue(key, out var value) || value is null || value is JsonElement { ValueKind: JsonValueKind.Null }) return "—";
+        return value + suffix;
+    }
+    private static bool? BooleanValue(IReadOnlyDictionary<string, object?>? values, string key)
+    {
+        if (values is null || !values.TryGetValue(key, out var value)) return null;
+        if (value is bool b) return b;
+        return value is JsonElement { ValueKind: JsonValueKind.True or JsonValueKind.False } element ? element.GetBoolean() : null;
+    }
+
+    private async void SaveClick(object sender, RoutedEventArgs e)
+    {
+        if (_settings is null) { ShowError("Start the background service before saving settings."); return; }
+        try
+        {
+            if (!int.TryParse(MqttPortBox.Text, out var port) || !int.TryParse(IntervalBox.Text, out var interval)) throw new ArgumentException("Port and update interval must be numbers.");
+            var settings = _settings with
+            {
+                DeviceName = DeviceNameBox.Text.Trim(), DirectEnabled = DirectCheck.IsChecked == true, HomeAssistantUrl = HaUrlBox.Text.Trim().TrimEnd('/'), HomeAssistantToken = TokenBox.Password.Trim(),
+                AllowLocalHttp = LocalHttpCheck.IsChecked == true, MqttEnabled = MqttCheck.IsChecked == true, MqttHost = MqttHostBox.Text.Trim(), MqttPort = port, MqttTls = TlsCheck.IsChecked == true,
+                MqttUsername = MqttUserBox.Text.Trim(), MqttPassword = MqttPasswordBox.Password, PollSeconds = interval, AssistPipelineId = PipelineBox.Text.Trim(), Presets = _presets.ToArray(),
+                Permissions = new Permissions { Notifications = NotificationsCheck.IsChecked == true, Speech = SpeechCheck.IsChecked == true, Media = MediaCheck.IsChecked == true, Lock = LockCheck.IsChecked == true, Sleep = SleepCheck.IsChecked == true, Restart = RestartCheck.IsChecked == true, Shutdown = ShutdownCheck.IsChecked == true, CustomCommands = CustomCheck.IsChecked == true, Microphone = MicrophoneCheck.IsChecked == true, ConfirmDisruptive = ConfirmCheck.IsChecked == true }
+            };
+            var reply = await PipeProtocol.CallAsync("save_settings", settings, _lifetime.Token);
+            if (!reply.Success) { ShowError(reply.Error ?? "Could not save settings."); return; }
+            TokenBox.Clear(); MqttPasswordBox.Clear();
+            if (!settings.Permissions.Microphone) _voiceStop?.Cancel();
+            _settings = null;
+            Feedback.Text = "Settings encrypted and saved. Connections are restarting.";
+            await RefreshAsync();
+        }
+        catch (ArgumentException ex) { ShowError(ex.Message); }
+        catch (Exception) { ShowError("Could not save settings. Check the service and try again."); }
+    }
+
+    private async Task ExecuteCommandAsync(ControlCommand command)
+    {
+        var outcome = "failed";
+        try
+        {
+            var settings = _settings ?? throw new IOException();
+            if (command.IsExpired(DateTimeOffset.UtcNow)) { outcome = "expired"; return; }
+            if (!settings.Permissions.Allows(command.Action)) { outcome = "rejected"; return; }
+            if (ControlCommand.IsDisruptive(command.Action) && settings.Permissions.ConfirmDisruptive)
+            {
+                if (System.Windows.MessageBox.Show(this, $"Home Assistant requested: {command.Action}.\nAllow this action on this PC?", "Confirm PC action", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { outcome = "cancelled"; return; }
+                if (command.IsExpired(DateTimeOffset.UtcNow)) { outcome = "expired"; return; }
+            }
+            // Re-read authoritative permissions after any local confirmation. Revocation wins over a queued action.
+            var latest = await PipeProtocol.CallAsync("status", ct: _lifetime.Token);
+            if (!latest.Success || latest.Data is null) { outcome = "rejected"; return; }
+            settings = JsonDefaults.Parse<ServiceStatus>(latest.Data.Value.GetRawText()).Settings;
+            await _actions.ExecuteAsync(command, settings, ShowNotification, _lifetime.Token);
+            outcome = "completed";
+        }
+        catch (UnauthorizedAccessException) { outcome = "rejected"; }
+        catch (OperationCanceledException) { outcome = "cancelled"; }
+        catch (TimeoutException) { outcome = "expired"; }
+        catch (Exception) { _log.Write("command", "execution_failed"); }
+        finally
+        {
+            try { await PipeProtocol.CallAsync("desktop_result", new DesktopReport(command.Id, outcome), _lifetime.Token); } catch (Exception) { _log.Write("ipc", "result_delivery_failed"); }
+            _executing = false;
+        }
+    }
+
+    private void ShowNotification(string title, string message)
+    {
+        _tray.BalloonTipTitle = title;
+        _tray.BalloonTipText = string.IsNullOrWhiteSpace(message) ? "Notification received" : message;
+        _tray.ShowBalloonTip(6000);
+    }
+    private async void TalkClick(object sender, RoutedEventArgs e)
+    {
+        if (_voice is not null) { _voice.FinishRecording(); TalkButton.IsEnabled = false; return; }
+        if (_settings?.Permissions.Microphone != true) { ShowError("Enable and save microphone permission first."); return; }
+        _voice = new AssistSession();
+        _voiceStop = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        TalkButton.IsEnabled = false;
+        try
+        {
+            var response = await PipeProtocol.CallAsync("assist_credentials", ct: _voiceStop.Token);
+            if (!response.Success || response.Data is null) { ShowError(response.Error ?? "Voice is unavailable."); return; }
+            var credentials = JsonDefaults.Parse<AssistCredentials>(response.Data.Value.GetRawText());
+            TalkButton.Content = "Finish recording";
+            TalkButton.IsEnabled = true;
+            await _voice.RunAsync(credentials, _settings.Permissions.Speech, (state, text) => Dispatcher.Invoke(() => { VoiceStatus.Text = state; if (text is not null) VoiceTranscript.Text = text; }), _voiceStop.Token);
+        }
+        catch (OperationCanceledException) { VoiceStatus.Text = "Microphone idle · cancelled"; }
+        catch (Exception) { VoiceStatus.Text = "Voice unavailable. Check microphone access and the Home Assistant Assist pipeline."; _log.Write("voice", "session_failed"); }
+        finally { _voice = null; _voiceStop?.Dispose(); _voiceStop = null; TalkButton.Content = "Start talking"; TalkButton.IsEnabled = true; }
+    }
+    private void CancelVoiceClick(object sender, RoutedEventArgs e) => _voiceStop?.Cancel();
+    private async void RefreshClick(object sender, RoutedEventArgs e) => await RefreshAsync();
+    private void HideClick(object sender, RoutedEventArgs e) => Hide();
+    private async void TestClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Feedback.Text = "Reconnecting to test saved connections…";
+            var reconnect = await PipeProtocol.CallAsync("reconnect", ct: _lifetime.Token);
+            if (!reconnect.Success) { ShowError("Could not request a connection test."); return; }
+            await Task.Delay(1500, _lifetime.Token);
+            await RefreshAsync();
+            Feedback.Text = ConnectionSummary.Text;
+        }
+        catch (Exception) { ShowError("Connection test could not reach the background service."); }
+    }
+    private void InstallClick(object sender, RoutedEventArgs e)
+    {
+        var packageRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
+        var installer = Path.Combine(packageRoot, "Install.ps1");
+        if (!File.Exists(installer)) { ShowError("Use the published package to install the service. See the included user guide."); return; }
+        if (System.Windows.MessageBox.Show(this, "Install a Windows service that starts at boot and a tray app that starts when you sign in?\n\nWindows will request administrator permission. Sensor reporting runs in the service; PC controls run as your signed-in user and remain subject to your permissions.", "Install background companion", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        try
+        {
+            var owner = WindowsIdentity.GetCurrent().User!.Value;
+            // Paths are local package paths; no user-supplied shell text is interpolated.
+            var info = new ProcessStartInfo("powershell.exe") { UseShellExecute = true, Verb = "runas" };
+            info.Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + installer + "\" -OwnerSid " + owner;
+            using var process = Process.Start(info);
+            Feedback.Text = "Installer started. Windows may request administrator permission. The app will connect once the service is running.";
+        }
+        catch (Win32Exception) { ShowError("Installation was cancelled or could not start."); }
+    }
+    private void BrowsePresetClick(object sender, RoutedEventArgs e)
+    {
+        var picker = new Microsoft.Win32.OpenFileDialog { Filter = "Windows executable (*.exe)|*.exe", CheckFileExists = true };
+        if (picker.ShowDialog(this) == true) PresetExeBox.Text = picker.FileName;
+    }
+    private void AddPresetClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!int.TryParse(PresetTimeoutBox.Text, out var timeout)) throw new ArgumentException();
+            var preset = new CommandPreset { Id = PresetIdBox.Text.Trim(), Executable = PresetExeBox.Text.Trim(), Arguments = JsonDefaults.Parse<string[]>(PresetArgsBox.Text), TimeoutSeconds = timeout };
+            var validation = new CompanionSettings { Presets = [preset] }.Validate();
+            if (validation.Length > 0) { ShowError(string.Join(" ", validation)); return; }
+            var existing = _presets.FirstOrDefault(p => p.Id == preset.Id);
+            if (existing is not null) _presets.Remove(existing);
+            _presets.Add(preset);
+            Feedback.Text = "Preset added locally. Click Save presets to apply it.";
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or NullReferenceException) { ShowError("Check the preset path, timeout, and JSON argument array."); }
+    }
+    private void RemovePresetClick(object sender, RoutedEventArgs e) { if (PresetList.SelectedItem is CommandPreset preset) _presets.Remove(preset); }
+    private async void DiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var reply = await PipeProtocol.CallAsync("diagnostics", ct: _lifetime.Token);
+            DiagnosticsBox.Text = reply.Success && reply.Data is not null ? JsonSerializer.Serialize(reply.Data.Value, new JsonSerializerOptions { WriteIndented = true }) : "Diagnostics unavailable.";
+        }
+        catch (Exception) { DiagnosticsBox.Text = "The background service is unavailable."; }
+    }
+    private void ExportClick(object sender, RoutedEventArgs e)
+    {
+        var picker = new Microsoft.Win32.SaveFileDialog { FileName = "windows-companion-diagnostics.json", Filter = "JSON report (*.json)|*.json" };
+        if (picker.ShowDialog(this) != true) return;
+        try { File.WriteAllText(picker.FileName, DiagnosticsBox.Text); Feedback.Text = "Sanitized diagnostics exported."; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowError("Could not save the report to that location."); }
+    }
+}

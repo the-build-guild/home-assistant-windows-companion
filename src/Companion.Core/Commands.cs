@@ -11,7 +11,11 @@ public sealed record ControlCommand
     public string Title { get; init; } = "Home Assistant";
     public string Message { get; init; } = "";
     public string PresetId { get; init; } = "";
-    public bool IsExpired(DateTimeOffset now) => IssuedAt > now.AddSeconds(10) || IssuedAt.AddSeconds(TtlSeconds) < now;
+    public bool IsExpired(DateTimeOffset now)
+    {
+        var age = now - IssuedAt;
+        return age < TimeSpan.FromSeconds(-10) || age > TimeSpan.FromSeconds(TtlSeconds);
+    }
     public static bool IsDisruptive(string action) => action is "sleep" or "restart" or "shutdown" or "lock" or "custom";
 }
 

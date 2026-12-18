@@ -4,6 +4,12 @@ namespace Companion.Connectivity;
 
 public static class MqttDiscovery
 {
+    public static readonly (string Action, string Name)[] Actions =
+    [
+        ("notify", "Test notification"), ("media_play_pause", "Play or pause"), ("media_next", "Next track"), ("media_previous", "Previous track"),
+        ("volume_up", "Volume up"), ("volume_down", "Volume down"), ("volume_mute", "Mute"), ("lock", "Lock session"),
+        ("sleep", "Sleep"), ("restart", "Restart PC"), ("shutdown", "Shut down PC")
+    ];
     public static string Root(CompanionSettings settings) => "windows_companion/" + settings.DeviceId;
     public static string Topic(CompanionSettings settings, SensorDescription sensor) => $"homeassistant/{sensor.Type}/{settings.DeviceId}/{sensor.Key}/config";
     public static Dictionary<string, object?> Sensor(CompanionSettings settings, SensorDescription sensor)
@@ -24,4 +30,24 @@ public static class MqttDiscovery
         if (sensor.Type == "binary_sensor") { config["payload_on"] = "True"; config["payload_off"] = "False"; }
         return config;
     }
+    public static object Button(CompanionSettings settings, string action, string name) => new
+    {
+        name,
+        unique_id = settings.DeviceId + "_command_" + action,
+        command_topic = Root(settings) + "/command",
+        command_template = JsonDefaults.Serialize(new
+        {
+            id = "{{ now().isoformat() }}_" + action,
+            action,
+            issuedAt = "{{ now().isoformat() }}",
+            ttlSeconds = 30,
+            message = action == "notify" ? "Your Windows companion is connected." : ""
+        }),
+        qos = 1,
+        retain = false,
+        availability_topic = Root(settings) + "/availability",
+        payload_available = "online",
+        payload_not_available = "offline",
+        device = Sensor(settings, SensorCatalog.All[0])["device"]
+    };
 }

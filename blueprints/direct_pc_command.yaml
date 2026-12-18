@@ -1,0 +1,60 @@
+blueprint:
+  name: Windows Companion - direct PC command
+  description: >-
+    Send a fresh command through the built-in Mobile App notification service.
+    The Windows companion enforces its local permissions and confirmation settings.
+    Enter the notify service name for this PC, for example notify.mobile_app_windows_workstation.
+  domain: script
+  input:
+    notify_service:
+      name: PC notification service
+      selector:
+        text:
+    action:
+      name: PC action
+      selector:
+        select:
+          options:
+            - notify
+            - speak
+            - media_play_pause
+            - media_next
+            - media_previous
+            - volume_up
+            - volume_down
+            - volume_mute
+            - lock
+            - sleep
+            - restart
+            - shutdown
+            - custom
+    message:
+      name: Notification or spoken text
+      default: ''
+      selector:
+        text:
+          multiline: true
+    preset_id:
+      name: Local preset ID (only for custom)
+      default: ''
+      selector:
+        text:
+variables:
+  command_action: !input action
+  command_message: !input message
+  command_preset: !input preset_id
+sequence:
+  - action: !input notify_service
+    data:
+      title: Home Assistant
+      message: Windows Companion command
+      data:
+        windows_companion:
+          id: '{{ now().isoformat() }}_{{ command_action }}'
+          action: '{{ command_action }}'
+          issuedAt: '{{ now().isoformat() }}'
+          ttlSeconds: 30
+          message: '{{ command_message }}'
+          presetId: '{{ command_preset }}'
+mode: queued
+max: 5

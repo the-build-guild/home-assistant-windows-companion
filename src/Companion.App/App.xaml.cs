@@ -1,0 +1,36 @@
+using System.Windows;
+using Companion.Windows;
+
+namespace Companion.App;
+
+public partial class App : System.Windows.Application
+{
+    private Mutex? _singleton;
+    private readonly SafeLog _log = new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HAWindowsCompanion", "logs"));
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        _singleton = new Mutex(true, "Local\\HomeAssistantWindowsCompanion.Desktop", out var first);
+        if (!first)
+        {
+            // Signal the running tray app instead of opening two independent control processors.
+            using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\HomeAssistantWindowsCompanion.Show");
+            signal.Set();
+            Shutdown();
+            return;
+        }
+        DispatcherUnhandledException += (_, args) =>
+        {
+            _log.Write("desktop", "unhandled_ui_error");
+            args.Handled = true;
+            if (MainWindow is MainWindow window) window.ShowError("An operation failed. Monitoring continues in the background service. Try the operation again.");
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => _log.Write("desktop", "fatal_exit");
+        TaskScheduler.UnobservedTaskException += (_, args) => { _log.Write("desktop", "unobserved_task_error"); args.SetObserved(); };
+        var main = new MainWindow(_log);
+        MainWindow = main;
+        if (!e.Args.Contains("--tray")) main.Show();
+        main.InitializeTray();
+    }
+    protected override void OnExit(ExitEventArgs e) { _singleton?.Dispose(); base.OnExit(e); }
+}

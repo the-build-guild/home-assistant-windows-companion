@@ -15,7 +15,8 @@ public static class SensorCatalog
         new("disk_free", "System disk free", Unit: "GB", DeviceClass: "data_size", StateClass: "measurement", Icon: "mdi:harddisk"),
         new("uptime", "Uptime", Unit: "s", DeviceClass: "duration", StateClass: "measurement", Icon: "mdi:timer-outline"),
         new("user_session", "Desktop companion connected", "binary_sensor", DeviceClass: "connectivity", Icon: "mdi:account"),
-        new("last_update", "Last update", DeviceClass: "timestamp", Icon: "mdi:clock-check-outline")
+        new("last_update", "Last update", DeviceClass: "timestamp", Icon: "mdi:clock-check-outline"),
+        new("last_command", "Last command result", Icon: "mdi:check-network-outline")
     ];
 }
 

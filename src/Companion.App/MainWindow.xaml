@@ -1,0 +1,85 @@
+<Window x:Class="Companion.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Home Assistant Windows Companion" Width="1080" Height="800" MinWidth="820" MinHeight="640" WindowStartupLocation="CenterScreen">
+  <DockPanel Margin="26">
+    <Grid DockPanel.Dock="Top" Margin="0,0,0,20">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="Windows Companion" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Connected to your home. Native to your PC." Foreground="#526A7D" Margin="0,5,0,0"/></StackPanel>
+      <Border Grid.Column="1" Background="#E1F1F0" CornerRadius="14" Padding="14,8" VerticalAlignment="Center"><TextBlock x:Name="ServiceBadge" Text="Connecting to service…" Foreground="#08655E"/></Border>
+    </Grid>
+    <Border DockPanel.Dock="Bottom" Background="#E8EEF4" Padding="12" CornerRadius="6" Margin="0,12,0,0"><TextBlock x:Name="Feedback" Text="Independent community companion for Home Assistant · v0.1.0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/></Border>
+    <TabControl Background="Transparent" BorderThickness="0">
+      <TabItem Header="Overview"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,24,0,0">
+        <TextBlock Text="Your workstation" Style="{StaticResource SectionTitle}"/>
+        <UniformGrid Columns="3">
+          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="BATTERY" Foreground="#526A7D"/><TextBlock x:Name="BatteryValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock x:Name="PowerValue" Text="Waiting for sensors"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="CPU" Foreground="#526A7D"/><TextBlock x:Name="CpuValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock Text="System utilization"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="MEMORY" Foreground="#526A7D"/><TextBlock x:Name="MemoryValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock x:Name="DiskValue" Text="System disk —"/></StackPanel></Border>
+        </UniformGrid>
+        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Connections" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionSummary" Text="Configure a connection to get started." Margin="0,12" TextWrapping="Wrap"/><TextBlock x:Name="UpdateSummary" Foreground="#526A7D"/><TextBlock x:Name="CommandSummary" Margin="0,10,0,0" TextWrapping="Wrap"/></StackPanel></Border>
+        <TextBlock Text="Charging automation runs in Home Assistant. Import the charging blueprint from this project, then select this PC's battery, last-update sensor and your charger switch." Style="{StaticResource Help}"/>
+        <StackPanel Orientation="Horizontal"><Button Content="Refresh status" Click="RefreshClick"/><Button Content="Install background service…" Click="InstallClick"/><Button Content="Minimize to tray" Click="HideClick"/></StackPanel>
+      </StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Connections"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,24,16,0">
+        <TextBlock Text="Connect to Home Assistant" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="Choose direct, MQTT, or both. Voice always uses the Home Assistant connection. Blank password fields keep saved credentials." Style="{StaticResource Help}"/>
+        <TextBlock Text="Device name"/><TextBox x:Name="DeviceNameBox" MaxLength="80"/>
+        <CheckBox x:Name="DirectCheck" Content="Direct connection through the built-in Mobile App integration"/>
+        <TextBlock Text="Home Assistant URL"/><TextBox x:Name="HaUrlBox" ToolTip="For example https://home.example.com"/>
+        <TextBlock x:Name="TokenLabel" Text="Long-lived access token"/><PasswordBox x:Name="TokenBox"/>
+        <CheckBox x:Name="LocalHttpCheck" Content="Allow unencrypted HTTP to a private IP address on my trusted local network"/>
+        <Separator Margin="0,12"/>
+        <CheckBox x:Name="MqttCheck" Content="MQTT discovery and control"/>
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <StackPanel><TextBlock Text="Broker host"/><TextBox x:Name="MqttHostBox"/></StackPanel>
+          <StackPanel Grid.Column="2"><TextBlock Text="Port"/><TextBox x:Name="MqttPortBox"/></StackPanel>
+        </Grid>
+        <CheckBox x:Name="TlsCheck" Content="Use TLS (verify the broker certificate)"/>
+        <TextBlock Text="MQTT username"/><TextBox x:Name="MqttUserBox"/>
+        <TextBlock x:Name="MqttPasswordLabel" Text="MQTT password"/><PasswordBox x:Name="MqttPasswordBox"/>
+        <TextBlock Text="Publish interval in seconds (5–300)"/><TextBox x:Name="IntervalBox" Width="160" HorizontalAlignment="Left"/>
+        <StackPanel Orientation="Horizontal"><Button Content="Save connections and permissions" Click="SaveClick"/><Button Content="Test saved connections" Click="TestClick"/></StackPanel>
+        <TextBlock Text="Saving validates and encrypts settings, then reconnects. HTTP and plain MQTT are restricted to explicitly configured private IP addresses. No certificate-validation bypass is provided." Style="{StaticResource Help}"/>
+      </StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Permissions"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,24,16,0">
+        <TextBlock Text="You decide what this PC allows" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="Permissions apply to both direct and MQTT commands. Desktop actions run as your signed-in Windows user. Each command needs a fresh identifier and expiry." Style="{StaticResource Help}"/>
+        <CheckBox x:Name="NotificationsCheck" Content="Show desktop notifications"/>
+        <CheckBox x:Name="SpeechCheck" Content="Speak messages and Assist replies through the default output device"/>
+        <CheckBox x:Name="MediaCheck" Content="Media playback keys, next/previous, volume and mute"/>
+        <CheckBox x:Name="LockCheck" Content="Lock this Windows session"/>
+        <CheckBox x:Name="SleepCheck" Content="Put this PC to sleep"/>
+        <CheckBox x:Name="RestartCheck" Content="Restart this PC"/>
+        <CheckBox x:Name="ShutdownCheck" Content="Shut down this PC"/>
+        <CheckBox x:Name="CustomCheck" Content="Run locally configured custom command presets"/>
+        <CheckBox x:Name="MicrophoneCheck" Content="Use my microphone only while push-to-talk is active"/>
+        <CheckBox x:Name="ConfirmCheck" Content="Require local confirmation for lock, sleep, restart, shutdown and custom commands"/>
+        <TextBlock Text="Turning off confirmation permits unattended actions while the desktop app is connected. Windows microphone privacy settings must also permit desktop microphone access." Style="{StaticResource Help}"/>
+        <Button Content="Save permissions" Click="SaveClick" HorizontalAlignment="Left"/>
+      </StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Commands"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,24,16,0">
+        <TextBlock Text="Local command presets" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="A remote command can select only a preset ID. Executable paths and arguments are configured here, never supplied remotely. Presets run as you, with a timeout and without a shell." Style="{StaticResource Help}"/>
+        <ListBox x:Name="PresetList" Height="130" DisplayMemberPath="Id" Margin="0,0,0,16"/>
+        <TextBlock Text="Preset ID (letters, numbers, underscores, hyphens)"/><TextBox x:Name="PresetIdBox"/>
+        <TextBlock Text="Full executable path (.exe)"/><DockPanel><Button DockPanel.Dock="Right" Content="Browse…" Click="BrowsePresetClick"/><TextBox x:Name="PresetExeBox"/></DockPanel>
+        <TextBlock Text="Arguments as a JSON array, for example [&quot;--mode&quot;, &quot;quiet&quot;]"/><TextBox x:Name="PresetArgsBox" Text="[]"/>
+        <TextBlock Text="Timeout in seconds (1–60)"/><TextBox x:Name="PresetTimeoutBox" Text="15" Width="160" HorizontalAlignment="Left"/>
+        <StackPanel Orientation="Horizontal"><Button Content="Add or replace preset" Click="AddPresetClick"/><Button Content="Remove selected" Click="RemovePresetClick"/><Button Content="Save presets" Click="SaveClick"/></StackPanel>
+      </StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Assist"><StackPanel Margin="16,24,16,0">
+        <TextBlock Text="Talk to your home" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="Click Start talking, speak, then click Finish recording. Audio is sent only to your configured Home Assistant while recording, for at most 20 seconds. Your selected Assist pipeline determines whether cloud providers process it." Style="{StaticResource Help}"/>
+        <TextBlock Text="Assist pipeline ID (leave blank for the Home Assistant default)"/><TextBox x:Name="PipelineBox"/>
+        <StackPanel Orientation="Horizontal"><Button x:Name="TalkButton" Content="Start talking" Click="TalkClick"/><Button Content="Cancel" Click="CancelVoiceClick"/><Button Content="Save voice settings" Click="SaveClick"/></StackPanel>
+        <Border Style="{StaticResource Card}" Margin="0,20,0,0"><StackPanel><TextBlock x:Name="VoiceStatus" Text="Microphone idle" FontSize="20" FontWeight="SemiBold" AutomationProperties.LiveSetting="Assertive"/><TextBlock x:Name="VoiceTranscript" Text="The recognized text and reply will appear here." TextWrapping="Wrap" Margin="0,16,0,0"/></StackPanel></Border>
+      </StackPanel></TabItem>
+      <TabItem Header="Diagnostics"><StackPanel Margin="16,24,16,0">
+        <TextBlock Text="Diagnostics and recovery" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="The report below excludes tokens, webhook IDs, private addresses, broker usernames and device names. Log files contain fixed event codes, not message contents." Style="{StaticResource Help}"/>
+        <StackPanel Orientation="Horizontal"><Button Content="Refresh diagnostics" Click="DiagnosticsClick"/><Button Content="Export report…" Click="ExportClick"/></StackPanel>
+        <TextBox x:Name="DiagnosticsBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Height="280" VerticalScrollBarVisibility="Auto"/>
+        <TextBlock Text="Closing this window keeps the tray app running. Exit from the tray menu stops notifications, voice and desktop controls; background sensors continue in the service. Uninstall removes the service and startup task. Saved settings can be retained for reinstall." Style="{StaticResource Help}"/>
+        <TextBlock Text="Independent community software. Not affiliated with or endorsed by Home Assistant." Style="{StaticResource Help}"/>
+      </StackPanel></TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>
