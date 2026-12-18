@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/__pycache__/
+**/.pytest_cache/
+**/TestResults/
+artifacts/
+.local/
+.vs/
+.venv/
+*.user
+*.log
+*.dpapi
+*.pfx
+.env

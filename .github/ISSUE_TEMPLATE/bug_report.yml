@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible problem without private information
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Include expected behavior and reproducible steps. Remove private addresses, tokens, and personal data.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App and Windows versions
+  - type: dropdown
+    attributes:
+      label: Connection mode
+      options: [Direct, MQTT, Both, Offline]
