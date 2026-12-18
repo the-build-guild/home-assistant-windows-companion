@@ -119,7 +119,7 @@ foreach ($blueprint in @('laptop_charging.yaml','direct_pc_command.yaml')) {
 $registryPath = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\HAWindowsCompanion'
 New-Item -Path $registryPath -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name DisplayName -Value 'Home Assistant Windows Companion' -PropertyType String -Force | Out-Null
-New-ItemProperty -Path $registryPath -Name DisplayVersion -Value '0.1.0' -PropertyType String -Force | Out-Null
+New-ItemProperty -Path $registryPath -Name DisplayVersion -Value ((Get-Item -LiteralPath $serviceExe).VersionInfo.ProductVersion.Split('+')[0]) -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name Publisher -Value 'Independent community project' -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name UninstallString -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $uninstallDirectory 'Uninstall.ps1')+'"') -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $registryPath -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null

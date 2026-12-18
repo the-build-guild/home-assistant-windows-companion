@@ -15,6 +15,7 @@ public sealed record Permissions
     public bool Shutdown { get; init; }
     public bool CustomCommands { get; init; }
     public bool Microphone { get; init; }
+    public bool AdvancedSensors { get; init; }
     public bool ConfirmDisruptive { get; init; } = true;
 
     public bool Allows(string action) => action switch

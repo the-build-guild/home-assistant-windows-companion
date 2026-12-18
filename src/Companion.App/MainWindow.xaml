@@ -5,7 +5,7 @@
       <StackPanel><TextBlock Text="Windows Companion" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Connected to your home. Native to your PC." Foreground="#526A7D" Margin="0,5,0,0"/></StackPanel>
       <Border Grid.Column="1" Background="#E1F1F0" CornerRadius="14" Padding="14,8" VerticalAlignment="Center"><TextBlock x:Name="ServiceBadge" Text="Connecting to service…" Foreground="#08655E"/></Border>
     </Grid>
-    <Border DockPanel.Dock="Bottom" Background="#E8EEF4" Padding="12" CornerRadius="6" Margin="0,12,0,0"><TextBlock x:Name="Feedback" Text="Independent community companion for Home Assistant · v0.1.0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/></Border>
+    <Border DockPanel.Dock="Bottom" Background="#E8EEF4" Padding="12" CornerRadius="6" Margin="0,12,0,0"><TextBlock x:Name="Feedback" Text="Independent community companion for Home Assistant" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/></Border>
     <TabControl Background="Transparent" BorderThickness="0">
       <TabItem Header="Overview"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,24,0,0">
         <TextBlock Text="Your workstation" Style="{StaticResource SectionTitle}"/>
@@ -18,6 +18,23 @@
         <TextBlock Text="Charging automation runs in Home Assistant. Import the charging blueprint from this project, then select this PC's battery, last-update sensor and your charger switch." Style="{StaticResource Help}"/>
         <StackPanel Orientation="Horizontal"><Button Content="Refresh status" Click="RefreshClick"/><Button Content="Install background service…" Click="InstallClick"/><Button Content="Minimize to tray" Click="HideClick"/></StackPanel>
       </StackPanel></ScrollViewer></TabItem>
+      <TabItem Header="Sensors"><DockPanel Margin="16,24,16,0">
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Text="Hardware and system sensors" Style="{StaticResource SectionTitle}"/>
+          <TextBlock Text="Unavailable means Windows or the hardware provider did not report a valid reading. Optional probes run separately so a slow provider cannot stop battery monitoring." Style="{StaticResource Help}"/>
+          <TextBlock Text="CPU/GPU temperatures, fans and package power require an installed hardware provider and Advanced sensors permission. This app does not install or enable a kernel driver." Style="{StaticResource Help}"/>
+          <Button Content="Hardware provider information…" Click="HardwareHelpClick" HorizontalAlignment="Left"/>
+        </StackPanel>
+        <DataGrid x:Name="SensorGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeaderWidth="0" Background="White" BorderBrush="#DEE6ED" EnableRowVirtualization="True">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Sensor" Binding="{Binding Name}" Width="2*"/>
+            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="90"/>
+            <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="60"/>
+            <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="1.5*"/>
+            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="1.5*"/>
+          </DataGrid.Columns>
+        </DataGrid>
+      </DockPanel></TabItem>
       <TabItem Header="Connections"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,24,16,0">
         <TextBlock Text="Connect to Home Assistant" Style="{StaticResource SectionTitle}"/>
         <TextBlock Text="Choose direct, MQTT, or both. Voice always uses the Home Assistant connection. Blank password fields keep saved credentials." Style="{StaticResource Help}"/>
@@ -51,6 +68,7 @@
         <CheckBox x:Name="ShutdownCheck" Content="Shut down this PC"/>
         <CheckBox x:Name="CustomCheck" Content="Run locally configured custom command presets"/>
         <CheckBox x:Name="MicrophoneCheck" Content="Use my microphone only while push-to-talk is active"/>
+        <CheckBox x:Name="AdvancedSensorsCheck" Content="Read advanced sensors from an installed local hardware provider (no driver installation)"/>
         <CheckBox x:Name="ConfirmCheck" Content="Require local confirmation for lock, sleep, restart, shutdown and custom commands"/>
         <TextBlock Text="Turning off confirmation permits unattended actions while the desktop app is connected. Windows microphone privacy settings must also permit desktop microphone access." Style="{StaticResource Help}"/>
         <Button Content="Save permissions" Click="SaveClick" HorizontalAlignment="Left"/>

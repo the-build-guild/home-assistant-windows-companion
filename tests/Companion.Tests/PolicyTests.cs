@@ -101,7 +101,8 @@ public sealed class PolicyTests
             var payload = MqttDiscovery.Sensor(settings, sensor);
             Assert.Equal(settings.DeviceId + "_" + sensor.Key, payload["unique_id"]);
             Assert.Equal(90, payload["expire_after"]);
-            Assert.EndsWith("/availability", payload["availability_topic"]?.ToString());
+            Assert.Equal("all", payload["availability_mode"]);
+            Assert.NotNull(payload["availability"]);
         }
     }
     [Fact] public void AudioFramesIncludeHandlerAndEndMarker()

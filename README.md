@@ -6,7 +6,7 @@ The native WPF app and boot service combine battery and PC sensors, charging blu
 
 ## Development status
 
-Version 0.1.0 is a private preview. The release build has zero warnings/errors, 100 automated tests and 13 blueprint-template tests passing, plus native Windows UI, recovery and live Home Assistant checks. Real microphone/Assist, physical power/charging, production MQTT credentials/TLS, and extended endurance still need environment-specific acceptance. See the full [validation report](docs/validation.md).
+Version 0.2.0 is a private preview with a [43-sensor catalog](docs/sensors.md). The release build has zero warnings/errors, 126 automated tests and 13 blueprint-template tests passing, plus native Windows UI, recovery and live Home Assistant checks. Real microphone/Assist, advanced hardware-provider compatibility, physical power/charging, production MQTT credentials/TLS, and extended endurance still need environment-specific acceptance. See the full [validation report](docs/validation.md).
 
 ## Run and build
 

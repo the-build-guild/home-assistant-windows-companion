@@ -19,10 +19,12 @@ public static class MqttDiscovery
         {
             ["name"] = sensor.Name, ["unique_id"] = settings.DeviceId + "_" + sensor.Key,
             ["state_topic"] = root + "/state", ["value_template"] = "{{ value_json." + sensor.Key + " if value_json." + sensor.Key + " is not none else 'unknown' }}",
-            ["availability_topic"] = root + "/availability", ["payload_available"] = "online", ["payload_not_available"] = "offline",
+            ["availability"] = new object[] { new { topic = root + "/availability" }, new { topic = root + "/state", value_template = "{{ 'online' if value_json." + sensor.Key + " is not none else 'offline' }}" } },
+            ["availability_mode"] = "all", ["payload_available"] = "online", ["payload_not_available"] = "offline",
+            ["json_attributes_topic"] = root + "/state", ["json_attributes_template"] = "{{ value_json._metadata." + sensor.Key + " | default({}) | tojson }}",
             ["expire_after"] = Math.Max(90, settings.PollSeconds * 3), ["icon"] = sensor.Icon,
-            ["device"] = new { identifiers = new[] { "windows_companion_" + settings.DeviceId }, name = settings.DeviceName + " (MQTT)", manufacturer = "Community", model = "Windows Companion", sw_version = "0.1.0" },
-            ["origin"] = new { name = "Windows Companion", sw_version = "0.1.0" }
+            ["device"] = new { identifiers = new[] { "windows_companion_" + settings.DeviceId }, name = settings.DeviceName + " (MQTT)", manufacturer = "Community", model = "Windows Companion", sw_version = AppVersion.Current },
+            ["origin"] = new { name = "Windows Companion", sw_version = AppVersion.Current }
         };
         if (sensor.Unit is not null) config["unit_of_measurement"] = sensor.Unit;
         if (sensor.DeviceClass is not null) config["device_class"] = sensor.DeviceClass;

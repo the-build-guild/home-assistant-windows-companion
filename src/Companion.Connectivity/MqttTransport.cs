@@ -55,7 +55,15 @@ public sealed class MqttTransport : ICompanionTransport
                 while (client.IsConnected && !ct.IsCancellationRequested)
                 {
                     if (Interlocked.Exchange(ref needsDiscovery, 0) == 1) await DiscoverAsync(client, settings, ct);
-                    await PublishAsync(client, root + "/state", JsonDefaults.Serialize(snapshot().Values), false, ct);
+                    var sample = snapshot();
+                    var payload = sample.Values.ToDictionary(p => p.Key, p => p.Value);
+                    payload["_metadata"] = SensorCatalog.All.ToDictionary(s => s.Key, s => new
+                    {
+                        source = sample.Metadata?.GetValueOrDefault(s.Key)?.Source ?? s.Source,
+                        sensor_status = sample.Metadata?.GetValueOrDefault(s.Key)?.Status ?? (sample.Values.GetValueOrDefault(s.Key) is null ? "not_reported" : "available"),
+                        collected_at = sample.Metadata?.GetValueOrDefault(s.Key)?.SampledAt ?? sample.CollectedAt
+                    });
+                    await PublishAsync(client, root + "/state", JsonDefaults.Serialize(payload), false, ct);
                     await Task.Delay(TimeSpan.FromSeconds(settings.PollSeconds), ct);
                 }
                 if (!ct.IsCancellationRequested) throw new IOException("Broker disconnected.");

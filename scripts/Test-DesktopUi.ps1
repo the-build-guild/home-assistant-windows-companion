@@ -10,7 +10,7 @@ for ($attempt = 0; $attempt -lt 30 -and -not $window; $attempt++) {
 }
 if (-not $window) { throw 'Native application window was not found.' }
 $tabs = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)))
-$expected = @('Overview','Connections','Permissions','Commands','Assist','Diagnostics')
+$expected = @('Overview','Sensors','Connections','Permissions','Commands','Assist','Diagnostics')
 foreach ($name in $expected) {
     $tab = $tabs | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1
     if (-not $tab) { throw ('Missing native tab: ' + $name) }
@@ -51,4 +51,4 @@ if ($TestNormalExit) {
 } else {
     ($tabs | Where-Object { $_.Current.Name -eq 'Overview' } | Select-Object -First 1).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
 }
-Write-Output 'PASS: all six native tabs selectable; password controls masked; service diagnostics available and sanitized.'
+Write-Output 'PASS: all native tabs selectable; password controls masked; service diagnostics available and sanitized.'

@@ -1,5 +1,13 @@
 # Validation report
 
+## 0.2 extended-sensor update
+
+On 2026-12-18 the extended sensor branch passed a release build with zero warnings/errors, **126 C# tests** and **13 charging-template tests**. A self-contained upgrade preserved encrypted settings and registration. The live service reported version 0.2.0, all **43 sensor entities** were accepted by Home Assistant with a fresh heartbeat, and the seven-tab native UI passed automation checks. Direct Windows storage temperature, battery details and available GPU/disk counters were observed without installing a new driver. Advanced provider values remain opt-in and hardware/provider-specific; unsupported metrics are unavailable.
+
+The original preview verification below remains the baseline for service/UI recovery and controls. Native EXE setup and Store publication are tracked separately in issues #5 and #6.
+
+## Original 0.1 baseline
+
 Private preview 0.1.0, verified on Windows 11 x64 on 2026-12-18. This report contains no deployment addresses, credentials, personal device names, or inventory. It records observed results, not a guarantee that software cannot crash.
 
 ## Build and automated checks

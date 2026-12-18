@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly DesktopActions _actions = new();
     private readonly CancellationTokenSource _lifetime = new();
     private readonly ObservableCollection<CommandPreset> _presets = [];
+    private readonly SensorRowViewModel[] _sensorRows = SensorCatalog.All.Select(s => new SensorRowViewModel(s)).ToArray();
     private readonly Forms.NotifyIcon _tray = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly EventWaitHandle _showSignal = new(false, EventResetMode.AutoReset, "Local\\HomeAssistantWindowsCompanion.Show");
@@ -31,6 +32,8 @@ public partial class MainWindow : Window
         _log = log;
         InitializeComponent();
         PresetList.ItemsSource = _presets;
+        SensorGrid.ItemsSource = _sensorRows;
+        Feedback.Text = "Independent community companion for Home Assistant · v" + AppVersion.Current;
         _timer.Tick += async (_, _) => await RefreshAsync();
         _timer.Start();
         _ = RefreshAsync();
@@ -94,6 +97,7 @@ public partial class MainWindow : Window
             // Update authoritative permissions after settings were changed by another authorized client.
             _settings = status.Settings;
             var values = status.Snapshot?.Values;
+            foreach (var row in _sensorRows) row.Update(status.Snapshot);
             BatteryValue.Text = Value(values, "battery", "%");
             CpuValue.Text = Value(values, "cpu", "%");
             MemoryValue.Text = Value(values, "memory", "%");
@@ -150,6 +154,7 @@ public partial class MainWindow : Window
         ShutdownCheck.IsChecked = p.Shutdown;
         CustomCheck.IsChecked = p.CustomCommands;
         MicrophoneCheck.IsChecked = p.Microphone;
+        AdvancedSensorsCheck.IsChecked = p.AdvancedSensors;
         ConfirmCheck.IsChecked = p.ConfirmDisruptive;
         _presets.Clear();
         foreach (var preset in settings.Presets) _presets.Add(preset);
@@ -178,8 +183,9 @@ public partial class MainWindow : Window
                 DeviceName = DeviceNameBox.Text.Trim(), DirectEnabled = DirectCheck.IsChecked == true, HomeAssistantUrl = HaUrlBox.Text.Trim().TrimEnd('/'), HomeAssistantToken = TokenBox.Password.Trim(),
                 AllowLocalHttp = LocalHttpCheck.IsChecked == true, MqttEnabled = MqttCheck.IsChecked == true, MqttHost = MqttHostBox.Text.Trim(), MqttPort = port, MqttTls = TlsCheck.IsChecked == true,
                 MqttUsername = MqttUserBox.Text.Trim(), MqttPassword = MqttPasswordBox.Password, PollSeconds = interval, AssistPipelineId = PipelineBox.Text.Trim(), Presets = _presets.ToArray(),
-                Permissions = new Permissions { Notifications = NotificationsCheck.IsChecked == true, Speech = SpeechCheck.IsChecked == true, Media = MediaCheck.IsChecked == true, Lock = LockCheck.IsChecked == true, Sleep = SleepCheck.IsChecked == true, Restart = RestartCheck.IsChecked == true, Shutdown = ShutdownCheck.IsChecked == true, CustomCommands = CustomCheck.IsChecked == true, Microphone = MicrophoneCheck.IsChecked == true, ConfirmDisruptive = ConfirmCheck.IsChecked == true }
+                Permissions = new Permissions { Notifications = NotificationsCheck.IsChecked == true, Speech = SpeechCheck.IsChecked == true, Media = MediaCheck.IsChecked == true, Lock = LockCheck.IsChecked == true, Sleep = SleepCheck.IsChecked == true, Restart = RestartCheck.IsChecked == true, Shutdown = ShutdownCheck.IsChecked == true, CustomCommands = CustomCheck.IsChecked == true, Microphone = MicrophoneCheck.IsChecked == true, AdvancedSensors = AdvancedSensorsCheck.IsChecked == true, ConfirmDisruptive = ConfirmCheck.IsChecked == true }
             };
+            if (settings.Permissions.AdvancedSensors && !_settings.Permissions.AdvancedSensors && System.Windows.MessageBox.Show(this, "Enable read-only sensor data from a locally installed hardware provider?\n\nSome CPU/GPU temperatures, fans and power readings require privileged access managed by that provider. This companion does not install or enable a driver. Review and approve any provider's driver separately.", "Advanced sensor permission", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             var reply = await PipeProtocol.CallAsync("save_settings", settings, _lifetime.Token);
             if (!reply.Success) { ShowError(reply.Error ?? "Could not save settings."); return; }
             TokenBox.Clear(); MqttPasswordBox.Clear();
@@ -255,6 +261,11 @@ public partial class MainWindow : Window
     private void CancelVoiceClick(object sender, RoutedEventArgs e) => _voiceStop?.Cancel();
     private async void RefreshClick(object sender, RoutedEventArgs e) => await RefreshAsync();
     private void HideClick(object sender, RoutedEventArgs e) => Hide();
+    private void HardwareHelpClick(object sender, RoutedEventArgs e)
+    {
+        try { using var process = Process.Start(new ProcessStartInfo("https://github.com/LibreHardwareMonitor/LibreHardwareMonitor") { UseShellExecute = true }); }
+        catch (Win32Exception) { ShowError("Could not open the hardware provider information page."); }
+    }
     private void ExitClick(object sender, RoutedEventArgs e) => ExitApp();
     private async void TestClick(object sender, RoutedEventArgs e)
     {

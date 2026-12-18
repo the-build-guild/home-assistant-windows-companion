@@ -14,6 +14,7 @@ public sealed class DirectTransport(Func<string, Task> saveWebhook) : ICompanion
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(settings.HomeAssistantUrl), Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 1_048_576 };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", settings.HomeAssistantToken);
         var webhook = settings.WebhookId;
+        var registrationUpdated = false;
         var attempt = 0;
         while (!ct.IsCancellationRequested)
         {
@@ -27,6 +28,12 @@ public sealed class DirectTransport(Func<string, Task> saveWebhook) : ICompanion
                     using var payload = await JsonDocument.ParseAsync(await registered.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
                     webhook = payload.RootElement.GetProperty("webhook_id").GetString() ?? throw new IOException("Registration returned no webhook.");
                     await saveWebhook(webhook);
+                    registrationUpdated = true;
+                }
+                if (!registrationUpdated)
+                {
+                    await WebhookAsync(http, webhook, "update_registration", new { app_version = AppVersion.Current, device_name = settings.DeviceName, manufacturer = "Community", model = "Windows PC", os_version = Environment.OSVersion.Version.ToString() }, ct);
+                    registrationUpdated = true;
                 }
                 var initial = snapshot();
                 foreach (var sensor in SensorCatalog.All) await WebhookAsync(http, webhook, "register_sensor", MobileAppProtocol.Sensor(sensor, initial, true), ct);

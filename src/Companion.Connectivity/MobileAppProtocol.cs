@@ -9,7 +9,7 @@ public static class MobileAppProtocol
     {
         app_id = "community.windows_companion",
         app_name = "Windows Companion",
-        app_version = "0.1.0",
+        app_version = AppVersion.Current,
         device_name = settings.DeviceName,
         device_id = settings.DeviceId,
         manufacturer = "Community",
@@ -23,11 +23,12 @@ public static class MobileAppProtocol
     public static Dictionary<string, object?> Sensor(SensorDescription sensor, SensorSnapshot snapshot, bool registration)
     {
         snapshot.Values.TryGetValue(sensor.Key, out var state);
+        var metadata = snapshot.Metadata?.GetValueOrDefault(sensor.Key);
         Dictionary<string, object?> payload = new()
         {
             ["type"] = sensor.Type, ["unique_id"] = sensor.Key, ["state"] = state,
             ["icon"] = sensor.Icon,
-            ["attributes"] = new { collected_at = snapshot.CollectedAt }
+            ["attributes"] = new { collected_at = metadata?.SampledAt ?? snapshot.CollectedAt, source = metadata?.Source ?? sensor.Source, sensor_status = metadata?.Status ?? (state is null ? "not_reported" : "available") }
         };
         if (registration)
         {

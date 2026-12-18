@@ -21,6 +21,7 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
     private readonly ConcurrentDictionary<string, DateTimeOffset> _dispatched = new();
     private readonly Channel<bool> _reload = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
     private SensorSnapshot? _snapshot;
+    private SensorProbeResult? _probe;
     private CommandResult? _lastCommand;
     private long _desktopTick;
     private string _ownerSid = "";
@@ -43,7 +44,7 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
         var journal = new CommandJournal(paths.Directory);
         _gate = new(restored: journal.Restored, persist: journal.Persist);
         log.Write("service", "started");
-        var workers = new[] { SensorLoopAsync(stoppingToken), TransportSupervisorAsync(stoppingToken), PipeLoopAsync(stoppingToken) };
+        var workers = new[] { SensorLoopAsync(stoppingToken), ProbeLoopAsync(stoppingToken), TransportSupervisorAsync(stoppingToken), PipeLoopAsync(stoppingToken) };
         var finished = await Task.WhenAny(workers);
         await finished;
         if (!stoppingToken.IsCancellationRequested) throw new IOException("Background worker stopped unexpectedly.");
@@ -65,12 +66,24 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
         {
             try
             {
-                Volatile.Write(ref _snapshot, _sensors.Collect(DesktopConnected, _lastCommand?.Status ?? "none"));
+                Volatile.Write(ref _snapshot, _sensors.Collect(DesktopConnected, _lastCommand?.Status ?? "none", Volatile.Read(ref _probe), store.Current.Permissions.AdvancedSensors));
                 foreach (var stale in _dispatched.Where(p => p.Value < DateTimeOffset.UtcNow).ToArray())
                     if (_dispatched.TryRemove(stale.Key, out _)) _lastCommand = new(stale.Key, "expired", "Desktop did not acknowledge execution", DateTimeOffset.UtcNow);
             }
             catch (Exception) { log.Write("sensors", "sample_failed"); }
             await Task.Delay(TimeSpan.FromSeconds(5), ct);
+        }
+    }
+
+    private async Task ProbeLoopAsync(CancellationToken ct)
+    {
+        var probe = new SensorProbeClient(Path.Combine(AppContext.BaseDirectory, "Companion.SensorHost.exe"));
+        while (!ct.IsCancellationRequested)
+        {
+            try { Volatile.Write(ref _probe, await probe.ReadAsync(store.Current.Permissions.AdvancedSensors, ct)); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+            catch (Exception) { Volatile.Write(ref _probe, SensorProbeClient.Missing("probe_failed")); log.Write("sensors", "optional_probe_failed"); }
+            await Task.Delay(TimeSpan.FromSeconds(30), ct);
         }
     }
 
@@ -166,7 +179,7 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
         {
             case "status":
                 var settings = store.Current;
-                return IpcReply.Ok(new ServiceStatus("0.1.0", settings.Redacted(), settings.HomeAssistantToken.Length > 0, settings.MqttPassword.Length > 0, Volatile.Read(ref _snapshot), _statuses.Values.OrderBy(s => s.Name).ToArray(), _lastCommand, DesktopConnected));
+                return IpcReply.Ok(new ServiceStatus(AppVersion.Current, settings.Redacted(), settings.HomeAssistantToken.Length > 0, settings.MqttPassword.Length > 0, Volatile.Read(ref _snapshot), _statuses.Values.OrderBy(s => s.Name).ToArray(), _lastCommand, DesktopConnected));
             case "save_settings":
                 if (request.Data is null) return IpcReply.Fail("Missing settings.");
                 store.Apply(JsonDefaults.Parse<CompanionSettings>(request.Data.Value.GetRawText()));
@@ -201,7 +214,7 @@ public sealed class CompanionWorker(SettingsStore store, SafeLog log, RuntimePat
                 if (!store.Current.Permissions.Microphone) return IpcReply.Fail("Microphone permission is disabled.");
                 return IpcReply.Ok(new AssistCredentials(store.Current.HomeAssistantUrl, store.Current.HomeAssistantToken, store.Current.AssistPipelineId));
             case "diagnostics":
-                return IpcReply.Ok(new { version = "0.1.0", os = Environment.OSVersion.Version.ToString(), settings = store.RecoveryStatus, connections = _statuses.Values.Select(s => new { s.Name, s.State, s.Detail, s.ChangedAt }), lastCommand = _lastCommand?.Status });
+                return IpcReply.Ok(new { version = AppVersion.Current, os = Environment.OSVersion.Version.ToString(), settings = store.RecoveryStatus, connections = _statuses.Values.Select(s => new { s.Name, s.State, s.Detail, s.ChangedAt }), lastCommand = _lastCommand?.Status });
             default: return IpcReply.Fail("Unknown operation.");
         }
     }
