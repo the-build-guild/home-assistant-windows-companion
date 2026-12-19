@@ -16,6 +16,16 @@ Open **Windows Companion** from Start. In **Connections**, enter your Home Assis
 
 This installer is a preview. Its full install/upgrade/uninstall lifecycle has not completed acceptance testing. Preserve your existing working installation and settings until that testing is complete.
 
+## Screenshots
+
+Screenshots show the current Windows app build. The overview image is limited to the app header and tabs; screenshots avoid the Connections page and live sensor readings.
+
+![Home Assistant Windows Companion app header and logo](assets/screenshots/branding.png)
+
+| Permissions | Assist | Local command presets |
+| --- | --- | --- |
+| ![Permission settings](assets/screenshots/permissions.png) | ![Push-to-talk Assist](assets/screenshots/assist.png) | ![Local command presets](assets/screenshots/commands.png) |
+
 ## Features
 
 - Windows boot service and separate non-elevated tray/settings app.
