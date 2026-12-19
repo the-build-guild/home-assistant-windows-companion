@@ -10,6 +10,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="app.ico" />
     <Resource Include="tray-dark.ico" />
     <Resource Include="tray-light.ico" />
     <ProjectReference Include="../Companion.Windows/Companion.Windows.csproj" />

@@ -72,7 +72,7 @@ var ExitCode: Integer; Parameters: String;
 begin
   if CurStep = ssPostInstall then begin
     Parameters := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\companion-payload\Install.ps1') + '" -PackageRoot "' + ExpandConstant('{tmp}\companion-payload') + '" -OwnerSid "' + OwnerSid + '" -ManagedByInstaller';
-    if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then
+    if not Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then
       RaiseException('Windows service setup could not start. No external downloads are required; obtain a complete package and retry.');
     if ExitCode <> 0 then
       RaiseException('Windows service setup failed. Exit Windows Companion, confirm that this installation belongs to the intended Windows account, and retry.');
@@ -92,7 +92,7 @@ var ExitCode: Integer; Parameters: String;
 begin
   if CurUninstallStep = usUninstall then begin
     Parameters := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\setup\Uninstall.ps1') + '" -KeepApplicationFiles';
-    if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then
+    if not Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then
       RaiseException('Windows service cleanup could not start. Application files were not removed.');
     if ExitCode <> 0 then
       RaiseException('Windows service cleanup did not complete. Application files were not removed; retry after closing the companion.');
