@@ -60,4 +60,4 @@ Exit the tray app before upgrading, then run the new package installer as admini
 
 For uninstall, exit the tray app and use Windows Installed apps or run `Uninstall.ps1` as administrator. Encrypted settings remain for reinstall; `-RemoveSettings` deletes them. Removing the HA Mobile App device and retained MQTT discovery entries is a separate HA/broker cleanup action. No remote devices are deleted automatically by uninstall.
 
-This build is unsigned. It is a private development distribution, not a code-signed public installer. Review [validation.md](validation.md) in the repository for tested and untested scenarios before handover.
+This build is unsigned and is published as a preview, not a stable or code-signed production installer. Review [validation.md](validation.md) for checks that passed and those not yet exercised before use.

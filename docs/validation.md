@@ -1,8 +1,31 @@
 # Validation report
 
+## Current 0.2.0 preview status
+
+Last checked 2026-12-19 on Windows 11 x64. Statuses describe evidence obtained; passing tests do not imply live hardware acceptance.
+
+| Area | Current status | Evidence / remaining work |
+| --- | --- | --- |
+| Release build | **Passed** | Zero warnings/errors; self-contained Windows x64 components and native installer compiled |
+| Automated tests | **Passed** | 138 C# tests and 13 charging-template tests |
+| Sensor catalog | **Passed with limits** | 43 entities accepted by Home Assistant; disk temperature, battery and available GPU readings observed; advanced sensors vary by hardware |
+| Settings/security | **Passed in automated checks** | DPAPI, validation, atomic recovery and redaction tests; real-settings wipe not tested |
+| Controls/IPC | **Passed in automated checks** | permission, malformed, expiry, duplicate and pipe authorization tests; disruptive actions not run |
+| Direct HA integration | **Passed on configured workstation** | sensor registration and harmless notification confirmed |
+| MQTT production/TLS | **Not exercised** | loopback broker tests pass; deployment broker and TLS acceptance remain |
+| Native installer lifecycle | **Built; not fully exercised** | upgrade, repair and uninstall need supervised verification |
+| Installed icon visibility | **Not verified** | current package contains icons; installed app must be upgraded and checked |
+| Microphone/Assist | **Not exercised live** | synthetic audio/wire tests pass; live acceptance needs user, microphone permission and HA speech pipeline |
+| Physical charging/power actions | **Not exercised** | no real switch toggle, sleep, restart or shutdown used as smoke test |
+| Endurance/reboot/resume | **Not exercised** | needs longer user-present run and OS reboot/resume acceptance |
+| Privacy | **Passed repository scan** | no deployment address, credential, private key or token-shaped values found in tracked history; synthetic test data remains |
+| Code signing/Store | **Not done** | preview is unsigned; no Store submission or certification |
+
+This is an unsigned preview, not a stable release. The latest release build passed with 138 C# tests and 13 charging-template tests.
+
 ## 0.2 extended-sensor update
 
-On 2026-12-18 the extended sensor branch passed a release build with zero warnings/errors, **126 C# tests** and **13 charging-template tests**. A self-contained upgrade preserved encrypted settings and registration. The live service reported version 0.2.0, all **43 sensor entities** were accepted by Home Assistant with a fresh heartbeat, and the seven-tab native UI passed automation checks. Direct Windows storage temperature, battery details and available GPU/disk counters were observed without installing a new driver. Advanced provider values remain opt-in and hardware/provider-specific; unsupported metrics are unavailable.
+On 2026-12-18 the extended sensor branch passed a release build with zero warnings/errors, **126 C# tests** and **13 charging-template tests**. A self-contained upgrade preserved encrypted settings and registration. The live service reported version 0.2.0, all **43 sensor entities** were accepted by Home Assistant with a fresh heartbeat, and the seven-tab native UI passed automation checks. Direct Windows storage temperature, battery details and available GPU/disk counters were observed without installing a new driver. Advanced provider values remain opt-in and hardware/provider-specific; unsupported metrics are unavailable. The suite later grew to 138 C# tests.
 
 The original preview verification below remains the baseline for service/UI recovery and controls. Native EXE setup and Store publication are tracked separately in issues #5 and #6.
 
