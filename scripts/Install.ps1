@@ -108,6 +108,7 @@ New-Item -ItemType Directory -Path $shortcutDirectory -Force | Out-Null
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut((Join-Path $shortcutDirectory 'Windows Companion.lnk'))
 $shortcut.TargetPath = $desktopHostPath
+$shortcut.IconLocation = (Join-Path $installDirectory 'desktop/WindowsCompanion.ico') + ',0'
 $shortcut.WorkingDirectory = Split-Path -Parent $desktopPath
 $shortcut.Save()
 $uninstallDirectory = Join-Path $installDirectory 'setup'

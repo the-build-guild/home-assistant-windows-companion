@@ -42,7 +42,7 @@ public partial class MainWindow : Window
 
     public void InitializeTray()
     {
-        _tray.Icon = System.Drawing.SystemIcons.Application;
+        _tray.Icon = LoadTrayIcon();
         _tray.Text = "Home Assistant Windows Companion";
         _tray.Visible = true;
         _tray.DoubleClick += (_, _) => RestoreWindow();
@@ -50,6 +50,15 @@ public partial class MainWindow : Window
         menu.Items.Add("Open companion", null, (_, _) => RestoreWindow());
         menu.Items.Add("Exit desktop companion", null, (_, _) => ExitApp());
         _tray.ContextMenuStrip = menu;
+    }
+
+    private static System.Drawing.Icon LoadTrayIcon()
+    {
+        var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+        var dark = (key?.GetValue("SystemUsesLightTheme") as int? ?? 1) == 0;
+        var name = dark ? "Companion.App.tray-light.ico" : "Companion.App.tray-dark.ico";
+        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream(name);
+        return stream is null ? System.Drawing.SystemIcons.Application : new System.Drawing.Icon(stream);
     }
 
     private async Task WatchShowSignalAsync()

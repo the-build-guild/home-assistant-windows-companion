@@ -21,6 +21,7 @@ if ($Publish) {
         if ($LASTEXITCODE -ne 0) { throw ('Publish failed for ' + $project.Name) }
     }
     Copy-Item -LiteralPath scripts/Install.ps1,scripts/Uninstall.ps1 -Destination artifacts/package/
+    Copy-Item -LiteralPath src/Companion.App/app.ico -Destination artifacts/package/desktop/WindowsCompanion.ico
     Copy-Item -LiteralPath blueprints/laptop_charging.yaml,blueprints/direct_pc_command.yaml -Destination artifacts/package/
     Copy-Item -LiteralPath docs -Destination artifacts/package/ -Recurse -Force
     Copy-Item -LiteralPath README.md -Destination artifacts/package/

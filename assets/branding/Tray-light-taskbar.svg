@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Home Assistant Windows Companion — light-taskbar</title>
+  <path fill="#09254F" fill-rule="evenodd" d="M38 234 240 43a23 23 0 0 1 32 0l77 73V92a18 18 0 0 1 18-18h25a18 18 0 0 1 18 18v82l64 60a18 18 0 0 1-12 31h-36v159a25 25 0 0 1-25 25H111a25 25 0 0 1-25-25V265H50a18 18 0 0 1-12-31Z M145 212h222q19 0 19 19v119q0 19-19 19h-89l6 27h31q11 0 11 12v7H186v-7q0-12 11-12h31l6-27h-89q-19 0-19-19V231q0-19 19-19Z"/>
+  <path d="M153 291h55l39-50 33 87 25-49 20 12h34" fill="none" stroke="#09254F" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

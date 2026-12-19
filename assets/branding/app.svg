@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Home Assistant Windows Companion</title>
+  <path fill="#00B9E6" d="M38 234 240 43a23 23 0 0 1 32 0l77 73V92a18 18 0 0 1 18-18h25a18 18 0 0 1 18 18v82l64 60a18 18 0 0 1-12 31h-36v159a25 25 0 0 1-25 25H111a25 25 0 0 1-25-25V265H50a18 18 0 0 1-12-31Z"/>
+  <rect x="126" y="207" width="260" height="167" rx="16" fill="#FFF"/>
+  <path fill="#FFF" d="M234 363h44l6 43h29a10 10 0 0 1 10 10v8H189v-8a10 10 0 0 1 10-10h29Z"/>
+  <path d="M154 300h60l34-55 33 92 22-50 17 13h37" fill="none" stroke="#09254F" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

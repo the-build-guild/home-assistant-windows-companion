@@ -7,8 +7,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>WindowsCompanion</AssemblyName>
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="tray-dark.ico" />
+    <Resource Include="tray-light.ico" />
     <ProjectReference Include="../Companion.Windows/Companion.Windows.csproj" />
     <ProjectReference Include="../Companion.Connectivity/Companion.Connectivity.csproj" />
     <PackageReference Include="NAudio" Version="2.2.1" />
