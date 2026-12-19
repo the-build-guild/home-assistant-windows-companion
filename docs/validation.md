@@ -13,8 +13,8 @@ Last checked 2026-12-19 on Windows 11 x64. Statuses describe evidence obtained; 
 | Controls/IPC | **Passed in automated checks** | permission, malformed, expiry, duplicate and pipe authorization tests; disruptive actions not run |
 | Direct HA integration | **Passed on configured workstation** | sensor registration and harmless notification confirmed |
 | MQTT production/TLS | **Not exercised** | loopback broker tests pass; deployment broker and TLS acceptance remain |
-| Native installer lifecycle | **Built; not fully exercised** | upgrade, repair and uninstall need supervised verification |
-| Installed icon visibility | **Not verified** | current package contains icons; installed app must be upgraded and checked |
+| Native installer lifecycle | **Install and silent upgrade passed; uninstall/rollback not exercised** | service, sign-in task and 64-bit install path verified; uninstall and interrupted transaction still need validation |
+| Installed icon visibility | **Passed** | executable icon, Start shortcut icon and in-window logo verified on the installed app |
 | Microphone/Assist | **Not exercised live** | synthetic audio/wire tests pass; live acceptance needs user, microphone permission and HA speech pipeline |
 | Physical charging/power actions | **Not exercised** | no real switch toggle, sleep, restart or shutdown used as smoke test |
 | Endurance/reboot/resume | **Not exercised** | needs longer user-present run and OS reboot/resume acceptance |
