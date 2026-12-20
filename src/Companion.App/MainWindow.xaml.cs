@@ -31,6 +31,8 @@ public partial class MainWindow : Window
     {
         _log = log;
         InitializeComponent();
+        ApplyWindowsTheme();
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         PresetList.ItemsSource = _presets;
         SensorGrid.ItemsSource = _sensorRows;
         Feedback.Text = "Independent community companion for Home Assistant · v" + AppVersion.Current;
@@ -82,9 +84,32 @@ public partial class MainWindow : Window
     {
         var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
         var dark = (key?.GetValue("SystemUsesLightTheme") as int? ?? 1) == 0;
-        var preferred = dark ? "tray-light.ico" : "tray-dark.ico";
-        var alternate = dark ? "tray-dark.ico" : "tray-light.ico";
+        var preferred = dark ? "tray-dark.ico" : "tray-light.ico";
+        var alternate = dark ? "tray-light.ico" : "tray-dark.ico";
         return LoadPackagedIcon(preferred) ?? LoadPackagedIcon(alternate) ?? (System.Drawing.Icon)System.Drawing.SystemIcons.Application.Clone();
+    }
+
+    private void OnUserPreferenceChanged(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is not (Microsoft.Win32.UserPreferenceCategory.Color or Microsoft.Win32.UserPreferenceCategory.General or Microsoft.Win32.UserPreferenceCategory.VisualStyle)) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            ApplyWindowsTheme();
+            var previous = _tray.Icon;
+            _tray.Icon = LoadTrayIcon();
+            previous?.Dispose();
+        });
+    }
+
+    private static void ApplyWindowsTheme()
+    {
+        var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+        var dark = (key?.GetValue("AppsUseLightTheme") as int? ?? 1) == 0;
+        var palette = dark
+            ? new Dictionary<string, string> { ["WindowSurface"] = "#141A22", ["AppText"] = "#E6EDF3", ["AppMuted"] = "#A7B4C2", ["CardBackground"] = "#1D2630", ["AppBorder"] = "#394653", ["Accent"] = "#39C4DF", ["BadgeBackground"] = "#173B36", ["BadgeForeground"] = "#7ADCC8", ["FooterBackground"] = "#202B36" }
+            : new Dictionary<string, string> { ["WindowSurface"] = "#F4F7FA", ["AppText"] = "#152B3C", ["AppMuted"] = "#526A7D", ["CardBackground"] = "#FFFFFF", ["AppBorder"] = "#DEE6ED", ["Accent"] = "#087F8C", ["BadgeBackground"] = "#E1F1F0", ["BadgeForeground"] = "#08655E", ["FooterBackground"] = "#E8EEF4" };
+        foreach (var (name, value) in palette)
+            System.Windows.Application.Current.Resources[name] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(value));
     }
 
     private static System.Drawing.Icon? LoadPackagedIcon(string resourceName)
@@ -117,6 +142,7 @@ public partial class MainWindow : Window
         _timer.Stop();
         _tray.Visible = false;
         _tray.Dispose();
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         _showSignal.Dispose();
         System.Windows.Application.Current.Shutdown();
     }

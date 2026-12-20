@@ -2,19 +2,19 @@
   <DockPanel Margin="26">
     <Grid DockPanel.Dock="Top" Margin="0,0,0,20">
       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="pack://application:,,,/app.png" Width="48" Height="48" Margin="0,0,14,0"/><StackPanel><TextBlock Text="Windows Companion" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Connected to your home. Native to your PC." Foreground="#526A7D" Margin="0,5,0,0"/></StackPanel></StackPanel>
-      <Border Grid.Column="1" Background="#E1F1F0" CornerRadius="14" Padding="14,8" VerticalAlignment="Center"><TextBlock x:Name="ServiceBadge" Text="Connecting to service…" Foreground="#08655E"/></Border>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="pack://application:,,,/app.png" Width="48" Height="48" Margin="0,0,14,0"/><StackPanel><TextBlock Text="Windows Companion" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Connected to your home. Native to your PC." Foreground="{DynamicResource AppMuted}" Margin="0,5,0,0"/></StackPanel></StackPanel>
+      <Border Grid.Column="1" Background="{DynamicResource BadgeBackground}" CornerRadius="14" Padding="14,8" VerticalAlignment="Center"><TextBlock x:Name="ServiceBadge" Text="Connecting to service…" Foreground="{DynamicResource BadgeForeground}"/></Border>
     </Grid>
-    <Border DockPanel.Dock="Bottom" Background="#E8EEF4" Padding="12" CornerRadius="6" Margin="0,12,0,0"><TextBlock x:Name="Feedback" Text="Independent community companion for Home Assistant" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/></Border>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource FooterBackground}" Padding="12" CornerRadius="6" Margin="0,12,0,0"><TextBlock x:Name="Feedback" Text="Independent community companion for Home Assistant" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/></Border>
     <TabControl Background="Transparent" BorderThickness="0">
       <TabItem Header="Overview"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,24,0,0">
         <TextBlock Text="Your workstation" Style="{StaticResource SectionTitle}"/>
         <UniformGrid Columns="3">
-          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="BATTERY" Foreground="#526A7D"/><TextBlock x:Name="BatteryValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock x:Name="PowerValue" Text="Waiting for sensors"/></StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="CPU" Foreground="#526A7D"/><TextBlock x:Name="CpuValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock Text="System utilization"/></StackPanel></Border>
-          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="MEMORY" Foreground="#526A7D"/><TextBlock x:Name="MemoryValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock x:Name="DiskValue" Text="System disk —"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="BATTERY" Foreground="{DynamicResource AppMuted}"/><TextBlock x:Name="BatteryValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock x:Name="PowerValue" Text="Waiting for sensors"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="CPU" Foreground="{DynamicResource AppMuted}"/><TextBlock x:Name="CpuValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock Text="System utilization"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="MEMORY" Foreground="{DynamicResource AppMuted}"/><TextBlock x:Name="MemoryValue" Text="—" FontSize="40" FontWeight="SemiBold" Margin="0,8"/><TextBlock x:Name="DiskValue" Text="System disk —"/></StackPanel></Border>
         </UniformGrid>
-        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Connections" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionSummary" Text="Configure a connection to get started." Margin="0,12" TextWrapping="Wrap"/><TextBlock x:Name="UpdateSummary" Foreground="#526A7D"/><TextBlock x:Name="CommandSummary" Margin="0,10,0,0" TextWrapping="Wrap"/></StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Connections" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionSummary" Text="Configure a connection to get started." Margin="0,12" TextWrapping="Wrap"/><TextBlock x:Name="UpdateSummary" Foreground="{DynamicResource AppMuted}"/><TextBlock x:Name="CommandSummary" Margin="0,10,0,0" TextWrapping="Wrap"/></StackPanel></Border>
         <TextBlock Text="Charging automation runs in Home Assistant. Import the charging blueprint from this project, then select this PC's battery, last-update sensor and your charger switch." Style="{StaticResource Help}"/>
         <StackPanel Orientation="Horizontal"><Button Content="Refresh status" Click="RefreshClick"/><Button Content="Install background service…" Click="InstallClick"/><Button Content="Minimize to tray" Click="HideClick"/></StackPanel>
       </StackPanel></ScrollViewer></TabItem>
@@ -25,7 +25,7 @@
           <TextBlock Text="CPU/GPU temperatures, fans and package power require an installed hardware provider and Advanced sensors permission. This app does not install or enable a kernel driver." Style="{StaticResource Help}"/>
           <Button Content="Hardware provider information…" Click="HardwareHelpClick" HorizontalAlignment="Left"/>
         </StackPanel>
-        <DataGrid x:Name="SensorGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeaderWidth="0" Background="White" BorderBrush="#DEE6ED" EnableRowVirtualization="True">
+        <DataGrid x:Name="SensorGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeaderWidth="0" EnableRowVirtualization="True">
           <DataGrid.Columns>
             <DataGridTextColumn Header="Sensor" Binding="{Binding Name}" Width="2*"/>
             <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="90"/>
