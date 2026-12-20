@@ -1,4 +1,4 @@
-HOME ASSISTANT WINDOWS COMPANION — ICON PACK
+﻿HOME ASSISTANT WINDOWS COMPANION â€” ICON PACK
 
 app/
   HA-Windows-Companion.svg      Editable vector master
@@ -11,7 +11,7 @@ system-tray/
   ICO files contain multiple frames; PNGs and SVG masters are included.
 
 Colors:
-  Cyan:  #00B9E6
+  Cyan:  #0085A3
   Navy:  #09254F
   White: #FFFFFF
 
@@ -19,3 +19,4 @@ For Windows executable and shortcut icons, use app/HA-Windows-Companion.ico.
 For a notification area icon, choose the appropriate system-tray ICO.
 All icons have transparent backgrounds. The vector master is an original
 redrawing of the chosen concept so that the geometry stays crisp at any size.
+

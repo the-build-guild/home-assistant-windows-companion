@@ -5,20 +5,103 @@
     <SolidColorBrush x:Key="AppText" Color="#152B3C" />
     <SolidColorBrush x:Key="AppMuted" Color="#526A7D" />
     <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="InputBackground" Color="#FFFFFF" />
     <SolidColorBrush x:Key="AppBorder" Color="#DEE6ED" />
     <SolidColorBrush x:Key="BadgeBackground" Color="#E1F1F0" />
     <SolidColorBrush x:Key="BadgeForeground" Color="#08655E" />
     <SolidColorBrush x:Key="FooterBackground" Color="#E8EEF4" />
-    <Style TargetType="Window"><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="14"/><Setter Property="Background" Value="{DynamicResource WindowSurface}"/><Setter Property="Foreground" Value="{DynamicResource AppText}"/></Style>
-    <Style TargetType="Button"><Setter Property="Padding" Value="16,8"/><Setter Property="Margin" Value="0,6,10,6"/><Setter Property="MinHeight" Value="36"/><Setter Property="Cursor" Value="Hand"/></Style>
-    <Style TargetType="TextBox"><Setter Property="Padding" Value="9,7"/><Setter Property="Margin" Value="0,4,0,12"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
-    <Style TargetType="PasswordBox"><Setter Property="Padding" Value="9,7"/><Setter Property="Margin" Value="0,4,0,12"/></Style>
-    <Style TargetType="CheckBox"><Setter Property="Margin" Value="0,8,0,8"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
-    <Style TargetType="TabItem"><Setter Property="Padding" Value="16,10"/></Style>
-    <Style x:Key="SectionTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,16"/></Style>
-    <Style x:Key="Help" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource AppMuted}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,4,0,12"/></Style>
-    <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="{DynamicResource CardBackground}"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="22"/><Setter Property="Margin" Value="0,0,14,14"/><Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/><Setter Property="BorderThickness" Value="1"/></Style>
-    <Style TargetType="DataGrid"><Setter Property="Background" Value="{DynamicResource CardBackground}"/><Setter Property="Foreground" Value="{DynamicResource AppText}"/><Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource AppBorder}"/><Setter Property="RowBackground" Value="{DynamicResource CardBackground}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource WindowSurface}"/></Style>
-    <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource WindowSurface}"/><Setter Property="Foreground" Value="{DynamicResource AppText}"/><Setter Property="BorderBrush" Value="{DynamicResource AppBorder}"/><Setter Property="Padding" Value="8,5"/></Style>
+    <SolidColorBrush x:Key="SelectedTabBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SelectedTabForeground" Color="#087F8C" />
+
+    <Style TargetType="Window">
+      <Setter Property="FontFamily" Value="Segoe UI" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource WindowSurface}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+    <Style TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="16,8" />
+      <Setter Property="Margin" Value="0,6,10,6" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Padding" Value="9,7" />
+      <Setter Property="Margin" Value="0,4,0,12" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource AppText}" />
+    </Style>
+    <Style TargetType="PasswordBox">
+      <Setter Property="Padding" Value="9,7" />
+      <Setter Property="Margin" Value="0,4,0,12" />
+      <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource AppText}" />
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Margin" Value="0,8,0,8" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+    <Style TargetType="TabControl">
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Padding" Value="16,10" />
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+      <Setter Property="Background" Value="{DynamicResource FooterBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="FontSize" Value="23" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
+    <Style x:Key="Help" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="Foreground" Value="{DynamicResource AppMuted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,12" />
+    </Style>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="22" />
+      <Setter Property="Margin" Value="0,0,14,14" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style TargetType="DataGrid">
+      <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+      <Setter Property="GridLinesVisibility" Value="Horizontal" />
+      <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource AppBorder}" />
+      <Setter Property="RowBackground" Value="{DynamicResource CardBackground}" />
+      <Setter Property="AlternatingRowBackground" Value="{DynamicResource WindowSurface}" />
+    </Style>
+    <Style TargetType="DataGridRow">
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+      <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+    </Style>
+    <Style TargetType="DataGridCell">
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+      <Setter Property="Background" Value="{DynamicResource WindowSurface}" />
+      <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+      <Setter Property="Padding" Value="8,5" />
+    </Style>
   </Application.Resources>
 </Application>

@@ -106,8 +106,20 @@ public partial class MainWindow : Window
         var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
         var dark = (key?.GetValue("AppsUseLightTheme") as int? ?? 1) == 0;
         var palette = dark
-            ? new Dictionary<string, string> { ["WindowSurface"] = "#141A22", ["AppText"] = "#E6EDF3", ["AppMuted"] = "#A7B4C2", ["CardBackground"] = "#1D2630", ["AppBorder"] = "#394653", ["Accent"] = "#39C4DF", ["BadgeBackground"] = "#173B36", ["BadgeForeground"] = "#7ADCC8", ["FooterBackground"] = "#202B36" }
-            : new Dictionary<string, string> { ["WindowSurface"] = "#F4F7FA", ["AppText"] = "#152B3C", ["AppMuted"] = "#526A7D", ["CardBackground"] = "#FFFFFF", ["AppBorder"] = "#DEE6ED", ["Accent"] = "#087F8C", ["BadgeBackground"] = "#E1F1F0", ["BadgeForeground"] = "#08655E", ["FooterBackground"] = "#E8EEF4" };
+            ? new Dictionary<string, string>
+            {
+                ["WindowSurface"] = "#111820", ["AppText"] = "#F1F5F9", ["AppMuted"] = "#BAC6D3",
+                ["CardBackground"] = "#1C2732", ["InputBackground"] = "#151E27", ["AppBorder"] = "#465564",
+                ["Accent"] = "#61D8EE", ["BadgeBackground"] = "#173D38", ["BadgeForeground"] = "#9AF0D8",
+                ["FooterBackground"] = "#202C37", ["SelectedTabBackground"] = "#1C2732", ["SelectedTabForeground"] = "#61D8EE"
+            }
+            : new Dictionary<string, string>
+            {
+                ["WindowSurface"] = "#F4F7FA", ["AppText"] = "#152B3C", ["AppMuted"] = "#526A7D",
+                ["CardBackground"] = "#FFFFFF", ["InputBackground"] = "#FFFFFF", ["AppBorder"] = "#DEE6ED",
+                ["Accent"] = "#087F8C", ["BadgeBackground"] = "#E1F1F0", ["BadgeForeground"] = "#08655E",
+                ["FooterBackground"] = "#E8EEF4", ["SelectedTabBackground"] = "#FFFFFF", ["SelectedTabForeground"] = "#087F8C"
+            };
         foreach (var (name, value) in palette)
             System.Windows.Application.Current.Resources[name] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(value));
     }
