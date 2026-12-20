@@ -10,7 +10,7 @@ The preview includes a 43-entity sensor catalog, charging blueprints, Home Assis
 
 ## Install
 
-The [0.2.0 Preview 1 release](https://github.com/the-build-guild/home-assistant-windows-companion/releases/tag/v0.2.0-preview.1) is published, but the setup EXE is not attached yet: GitHub's asset upload timed out. There is currently no installer download to run. When the EXE is attached, verify its adjacent `.sha256` file first. The preview is unsigned, so Windows may show a publisher warning. Approve UAC; administrator access registers the boot service and protects its files. Setup creates a standard-user tray task at sign-in.
+Download the [Windows x64 setup installer (164 MiB)](https://github.com/the-build-guild/home-assistant-windows-companion/releases/download/v0.2.0-preview.1/HomeAssistantWindowsCompanion-0.2.0-Setup.exe) and verify its [SHA-256 file](https://github.com/the-build-guild/home-assistant-windows-companion/releases/download/v0.2.0-preview.1/HomeAssistantWindowsCompanion-0.2.0-Setup.exe.sha256) before running it. This preview is unsigned, so Windows may show a publisher warning. Approve UAC; administrator access registers the boot service and protects its files. Setup creates a standard-user tray task at sign-in.
 
 Open **Windows Companion** from Start. In **Connections**, enter your Home Assistant URL and long-lived token, select Direct or MQTT, and save. Credentials are stored locally using Windows DPAPI. Review **Permissions** before enabling PC controls, microphone, or advanced sensors. The charging blueprint is not enabled automatically. Exit the tray app before upgrading or uninstalling. Windows Installed apps removes the program while retaining encrypted settings; remove the Home Assistant device separately if desired.
 
