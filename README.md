@@ -22,9 +22,9 @@ Screenshots show the current Windows app build. The overview image is limited to
 
 ![Home Assistant Windows Companion app header and logo](assets/screenshots/branding.png)
 
-| Permissions | Assist | Local command presets |
-| --- | --- | --- |
-| ![Permission settings](assets/screenshots/permissions.png) | ![Push-to-talk Assist](assets/screenshots/assist.png) | ![Local command presets](assets/screenshots/commands.png) |
+| Push-to-talk Assist | Local command presets |
+| --- | --- |
+| ![Push-to-talk Assist](assets/screenshots/assist.png) | ![Local command presets](assets/screenshots/commands.png) |
 
 ## Features
 

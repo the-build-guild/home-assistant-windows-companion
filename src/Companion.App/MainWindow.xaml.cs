@@ -46,9 +46,35 @@ public partial class MainWindow : Window
         _tray.Text = "Home Assistant Windows Companion";
         _tray.Visible = true;
         _tray.DoubleClick += (_, _) => RestoreWindow();
-        var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open companion", null, (_, _) => RestoreWindow());
-        menu.Items.Add("Exit desktop companion", null, (_, _) => ExitApp());
+        var menu = new Forms.ContextMenuStrip
+        {
+            Font = new System.Drawing.Font("Segoe UI", 9.5f),
+            Padding = new Forms.Padding(5),
+            ShowImageMargin = true,
+            ShowCheckMargin = false
+        };
+        var title = new Forms.ToolStripLabel("HOME ASSISTANT WINDOWS COMPANION")
+        {
+            Font = new System.Drawing.Font("Segoe UI", 8.5f, System.Drawing.FontStyle.Bold),
+            ForeColor = System.Drawing.SystemColors.GrayText,
+            Padding = new Forms.Padding(4, 4, 4, 7)
+        };
+        var open = new Forms.ToolStripMenuItem("Open Windows Companion", _tray.Icon.ToBitmap(), (_, _) => RestoreWindow())
+        {
+            Font = new System.Drawing.Font("Segoe UI", 9.5f, System.Drawing.FontStyle.Bold),
+            Padding = new Forms.Padding(4, 7, 10, 7)
+        };
+        var status = new Forms.ToolStripMenuItem(ServiceBadge.Text) { Enabled = false, Padding = new Forms.Padding(4, 5, 10, 5) };
+        var exit = new Forms.ToolStripMenuItem("Exit companion", null, (_, _) => ExitApp())
+        {
+            Padding = new Forms.Padding(4, 7, 10, 7)
+        };
+        menu.Items.Add(title);
+        menu.Items.Add(open);
+        menu.Items.Add(status);
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(exit);
+        menu.Opening += (_, _) => status.Text = ServiceBadge.Text;
         _tray.ContextMenuStrip = menu;
     }
 
@@ -56,9 +82,18 @@ public partial class MainWindow : Window
     {
         var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
         var dark = (key?.GetValue("SystemUsesLightTheme") as int? ?? 1) == 0;
-        var name = dark ? "Companion.App.tray-light.ico" : "Companion.App.tray-dark.ico";
-        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream(name);
-        return stream is null ? System.Drawing.SystemIcons.Application : new System.Drawing.Icon(stream);
+        var preferred = dark ? "tray-light.ico" : "tray-dark.ico";
+        var alternate = dark ? "tray-dark.ico" : "tray-light.ico";
+        return LoadPackagedIcon(preferred) ?? LoadPackagedIcon(alternate) ?? (System.Drawing.Icon)System.Drawing.SystemIcons.Application.Clone();
+    }
+
+    private static System.Drawing.Icon? LoadPackagedIcon(string resourceName)
+    {
+        var resource = Application.GetResourceStream(new Uri(resourceName, UriKind.Relative));
+        if (resource is null) return null;
+        using var stream = resource.Stream;
+        using var icon = new System.Drawing.Icon(stream);
+        return (System.Drawing.Icon)icon.Clone();
     }
 
     private async Task WatchShowSignalAsync()
