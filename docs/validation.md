@@ -14,8 +14,8 @@ Last checked 2026-12-20 on Windows 11 x64. Statuses describe evidence obtained; 
 | Direct HA integration | **Passed on configured workstation** | sensor registration and harmless notification confirmed |
 | MQTT production/TLS | **Not exercised** | loopback broker tests pass; deployment broker and TLS acceptance remain |
 | Native installer lifecycle | **Install and silent upgrade passed; uninstall/rollback not exercised** | service, sign-in task and 64-bit install path verified; uninstall and interrupted transaction still need validation |
-| Installed icon visibility | **Partial; taskbar retest pending** | the title-bar and in-window marks display; user screenshot reports weak/missing taskbar artwork, so updated high-contrast app icon still needs an installed visual check |
-| Light/dark visual theme | **Passed on installed Windows 11 app** | Updated screenshot confirms dark window and caption, readable card text, and visible selected-tab styling; app palette updates from Windows' app-mode preference |
+| Installed icon visibility | **Icon handles and shortcut verified; visual shell refresh pending** | installed window exposes small and large icon handles; Start shortcut points to the new seven-size app ICO; Windows shell taskbar/Start rendering after cache refresh was not captured |
+| Light/dark visual theme | **Passed on installed Windows 11 app** | Updated screenshot confirms dark window and caption, readable card text, and visible selected-tab styling; hover palettes pair light/dark backgrounds with contrasting foregrounds |
 | Microphone/Assist | **Not exercised live** | synthetic audio/wire tests pass; live acceptance needs user, microphone permission and HA speech pipeline |
 | Physical charging/power actions | **Not exercised** | no real switch toggle, sleep, restart or shutdown used as smoke test |
 | Endurance/reboot/resume | **Not exercised** | needs longer user-present run and OS reboot/resume acceptance |

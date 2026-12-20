@@ -12,6 +12,8 @@
     <SolidColorBrush x:Key="FooterBackground" Color="#E8EEF4" />
     <SolidColorBrush x:Key="SelectedTabBackground" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SelectedTabForeground" Color="#087F8C" />
+    <SolidColorBrush x:Key="HoverTabBackground" Color="#1C3446" />
+    <SolidColorBrush x:Key="HoverTabForeground" Color="#FFFFFF" />
 
     <Style TargetType="Window">
       <Setter Property="FontFamily" Value="Segoe UI" />
@@ -69,9 +71,9 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SelectedTabBackground}" />
+                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource HoverTabBackground}" />
                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
-                <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+                <Setter Property="Foreground" Value="{DynamicResource HoverTabForeground}" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SelectedTabBackground}" />

@@ -127,14 +127,16 @@ public partial class MainWindow : Window
                 ["WindowSurface"] = "#111820", ["AppText"] = "#F1F5F9", ["AppMuted"] = "#BAC6D3",
                 ["CardBackground"] = "#1C2732", ["InputBackground"] = "#151E27", ["AppBorder"] = "#465564",
                 ["Accent"] = "#61D8EE", ["BadgeBackground"] = "#173D38", ["BadgeForeground"] = "#9AF0D8",
-                ["FooterBackground"] = "#202C37", ["SelectedTabBackground"] = "#1C2732", ["SelectedTabForeground"] = "#61D8EE"
+                ["FooterBackground"] = "#202C37", ["SelectedTabBackground"] = "#1C2732", ["SelectedTabForeground"] = "#61D8EE",
+                ["HoverTabBackground"] = "#E2E8EF", ["HoverTabForeground"] = "#111820"
             }
             : new Dictionary<string, string>
             {
                 ["WindowSurface"] = "#F4F7FA", ["AppText"] = "#152B3C", ["AppMuted"] = "#526A7D",
                 ["CardBackground"] = "#FFFFFF", ["InputBackground"] = "#FFFFFF", ["AppBorder"] = "#DEE6ED",
                 ["Accent"] = "#087F8C", ["BadgeBackground"] = "#E1F1F0", ["BadgeForeground"] = "#08655E",
-                ["FooterBackground"] = "#E8EEF4", ["SelectedTabBackground"] = "#FFFFFF", ["SelectedTabForeground"] = "#087F8C"
+                ["FooterBackground"] = "#E8EEF4", ["SelectedTabBackground"] = "#FFFFFF", ["SelectedTabForeground"] = "#087F8C",
+                ["HoverTabBackground"] = "#1C3446", ["HoverTabForeground"] = "#FFFFFF"
             };
         foreach (var (name, value) in palette)
             System.Windows.Application.Current.Resources[name] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(value));
