@@ -15,7 +15,7 @@ Last checked 2026-12-20 on Windows 11 x64. Statuses describe evidence obtained; 
 | MQTT production/TLS | **Not exercised** | loopback broker tests pass; deployment broker and TLS acceptance remain |
 | Native installer lifecycle | **Install and silent upgrade passed; uninstall/rollback not exercised** | service, sign-in task and 64-bit install path verified; uninstall and interrupted transaction still need validation |
 | Installed icon visibility | **Partial; taskbar retest pending** | the title-bar and in-window marks display; user screenshot reports weak/missing taskbar artwork, so updated high-contrast app icon still needs an installed visual check |
-| Light/dark visual theme | **Automated build passed; installed visual retest pending** | A screenshot exposed incomplete dark-mode contrast. Text, fields, tabs, cards and window surfaces now use the active palette; current installer must be installed before claiming visual acceptance |
+| Light/dark visual theme | **Passed on installed Windows 11 app** | Updated screenshot confirms dark window and caption, readable card text, and visible selected-tab styling; app palette updates from Windows' app-mode preference |
 | Microphone/Assist | **Not exercised live** | synthetic audio/wire tests pass; live acceptance needs user, microphone permission and HA speech pipeline |
 | Physical charging/power actions | **Not exercised** | no real switch toggle, sleep, restart or shutdown used as smoke test |
 | Endurance/reboot/resume | **Not exercised** | needs longer user-present run and OS reboot/resume acceptance |

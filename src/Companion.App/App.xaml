@@ -61,6 +61,31 @@
       <Setter Property="Foreground" Value="{DynamicResource AppText}" />
       <Setter Property="Background" Value="{DynamicResource FooterBackground}" />
       <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1,1,1,0" Padding="{TemplateBinding Padding}">
+              <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SelectedTabBackground}" />
+                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SelectedTabBackground}" />
+                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                <Setter TargetName="TabBorder" Property="BorderThickness" Value="1,1,1,2" />
+                <Setter Property="Foreground" Value="{DynamicResource SelectedTabForeground}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.55" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
       <Setter Property="FontSize" Value="23" />

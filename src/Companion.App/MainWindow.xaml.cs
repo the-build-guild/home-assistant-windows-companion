@@ -2,9 +2,11 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Companion.Core;
 using Companion.Windows;
@@ -32,6 +34,7 @@ public partial class MainWindow : Window
         _log = log;
         InitializeComponent();
         ApplyWindowsTheme();
+        SourceInitialized += (_, _) => ApplyTitleBarTheme();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         PresetList.ItemsSource = _presets;
         SensorGrid.ItemsSource = _sensorRows;
@@ -95,11 +98,24 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(() =>
         {
             ApplyWindowsTheme();
+            ApplyTitleBarTheme();
             var previous = _tray.Icon;
             _tray.Icon = LoadTrayIcon();
             previous?.Dispose();
         });
     }
+
+    private void ApplyTitleBarTheme()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
+        var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+        var useDarkMode = (key?.GetValue("AppsUseLightTheme") as int? ?? 1) == 0 ? 1 : 0;
+        _ = DwmSetWindowAttribute(handle, 20, ref useDarkMode, sizeof(int));
+    }
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int valueSize);
 
     private static void ApplyWindowsTheme()
     {
